@@ -6,7 +6,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 function Login() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
-    const [message, setMessage] = useState("");
+    const [message, setMessage] = useState({ text: "", type: "" });
     const [showPassword, setShowPassword] = useState(false);
     const [rememberMe, setRememberMe] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -14,19 +14,28 @@ function Login() {
 
     const handleLogin = async (e) => {
         e.preventDefault();
-        setMessage("");
+        setMessage({ text: "", type: "" });
         setIsLoading(true);
+
+        const trimmedUsername = username.trim();
 
         try {
             const res = await axios.post(
                 `${process.env.REACT_APP_API_URL}/api/Auth/Login`,
-                { username, password, rememberMe }
+                { username: trimmedUsername, password, rememberMe }
             );
 
-            const token = res.data?.token || res.data?.Token || res.data?.accessToken || (typeof res.data === 'string' ? res.data : null);
+            const token =
+                res.data?.token ||
+                res.data?.Token ||
+                res.data?.accessToken ||
+                (typeof res.data === "string" ? res.data : null);
 
             if (!token) {
-                setMessage("Login failed: Backend response did not contain a token.");
+                setMessage({
+                    text: "Login failed: Backend response did not contain a token.",
+                    type: "danger"
+                });
                 setIsLoading(false);
                 return;
             }
@@ -35,28 +44,40 @@ function Login() {
             (rememberMe ? sessionStorage : localStorage).clear();
 
             storage.setItem("token", token);
-            storage.setItem("username", username);
+            storage.setItem("username", trimmedUsername);
 
             try {
-                const base64Url = token.split('.')[1];
-                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-                const jsonPayload = decodeURIComponent(atob(base64).split('').map(function (c) {
-                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-                }).join(''));
+                const base64Url = token.split(".")[1];
+                const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+                const jsonPayload = decodeURIComponent(
+                    atob(base64)
+                        .split("")
+                        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+                        .join("")
+                );
 
                 const decodedToken = JSON.parse(jsonPayload);
-                const userRole = decodedToken["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] || decodedToken.role || decodedToken.Role || "Borrower";
+                const userRole =
+                    decodedToken["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ||
+                    decodedToken.role ||
+                    decodedToken.Role ||
+                    "Borrower";
                 storage.setItem("role", userRole);
             } catch (decodeError) {
                 storage.setItem("role", "Borrower");
             }
 
-            setMessage("Login successful!");
+            setMessage({ text: "Login successful!", type: "success" });
             navigate("/dashboard");
-
         } catch (err) {
-            const errorMsg = err.response?.data?.message || err.response?.data || "Login failed. Check your credentials.";
-            setMessage(typeof errorMsg === 'string' ? errorMsg : "Login failed. Check your credentials.");
+            const errorMsg =
+                err.response?.data?.message ||
+                err.response?.data ||
+                "Login failed. Check your credentials.";
+            setMessage({
+                text: typeof errorMsg === "string" ? errorMsg : "Login failed. Check your credentials.",
+                type: "danger"
+            });
         } finally {
             setIsLoading(false);
         }
@@ -116,16 +137,33 @@ function Login() {
                                 </label>
                             </div>
 
-                            <button type="submit" className="btn btn-primary w-100 btn-lg fs-6 shadow-sm" disabled={isLoading}>
-                                {isLoading ? <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> : "Login"}
+                            <button
+                                type="submit"
+                                className="btn btn-primary w-100 btn-lg fs-6 shadow-sm"
+                                disabled={isLoading}
+                            >
+                                {isLoading ? (
+                                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                ) : (
+                                    "Login"
+                                )}
                             </button>
                         </form>
 
-                        {message && <p className={`mt-3 text-center mb-0 fw-semibold ${message.includes("failed") ? "text-danger" : "text-success"}`}>{message}</p>}
+                        {message.text && (
+                            <p
+                                className={`mt-3 text-center mb-0 fw-semibold ${message.type === "danger" ? "text-danger" : "text-success"
+                                    }`}
+                            >
+                                {message.text}
+                            </p>
+                        )}
 
                         <div className="text-center mt-4">
                             <span className="text-dark opacity-75 small">Don’t have an account? </span>
-                            <Link to="/signup" className="text-decoration-none fw-semibold text-primary">Sign Up</Link>
+                            <Link to="/signup" className="text-decoration-none fw-semibold text-primary">
+                                Sign Up
+                            </Link>
                         </div>
                     </div>
                 </div>
