@@ -1,9 +1,10 @@
-﻿import React from "react";
+﻿import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 function Navbar({ activePage }) {
     const navigate = useNavigate();
+    const [menuOpen, setMenuOpen] = useState(false);
 
     const username = localStorage.getItem("username") || sessionStorage.getItem("username") || "User";
     const userInitial = username.charAt(0).toUpperCase();
@@ -14,73 +15,109 @@ function Navbar({ activePage }) {
 
     const isPrivilegedUser = roleString.includes("LIBRARIAN") || roleString.includes("ADMIN") || usernameString === "HMIR";
 
+    const closeMenu = () => setMenuOpen(false);
+
     const handleLogout = () => {
+        closeMenu();
         localStorage.clear();
         sessionStorage.clear();
         navigate("/login");
     };
 
     return (
-        <nav className="curved-navbar d-flex align-items-center">
+        <nav className={`curved-navbar d-flex align-items-center ${menuOpen ? "menu-open" : ""}`}>
             {/* Brand Logo */}
-            {/* Brand Logo */}
-            <div className="navbar-brand-container ps-4">
+            <div className="navbar-brand-container ps-3 ps-lg-4">
                 <Link
                     className="text-white fw-bold fs-4 text-decoration-none"
                     to={token ? "/dashboard" : "/login"}
+                    onClick={closeMenu}
                     style={{ caretColor: "transparent", userSelect: "none", outline: "none" }}
                 >
                     LibrarySys
                 </Link>
             </div>
 
-            <ul className="nav-links mx-auto">
+            {/* Mobile Hamburger Button */}
+            <button
+                type="button"
+                className="btn btn-outline-light d-lg-none ms-auto me-3 navbar-mobile-toggle"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-expanded={menuOpen}
+                aria-label="Toggle navigation"
+            >
+                {menuOpen ? (
+                    <span className="fw-bold fs-5 lh-1">&times;</span>
+                ) : (
+                    <span className="fw-bold fs-5 lh-1">&#9776;</span>
+                )}
+            </button>
+
+            <ul className="nav-links mx-lg-auto">
                 <li className={activePage === "dashboard" ? "active" : ""}>
-                    <Link to="/dashboard">Dashboard</Link>
+                    <Link to="/dashboard" onClick={closeMenu}>Dashboard</Link>
                 </li>
                 <li className={activePage === "books" ? "active" : ""}>
-                    <Link to="/books">Books</Link>
+                    <Link to="/books" onClick={closeMenu}>Books</Link>
                 </li>
 
                 {!isPrivilegedUser && (
                     <li className={activePage === "my-books" ? "active" : ""}>
-                        <Link to="/my-books">My Books</Link>
+                        <Link to="/my-books" onClick={closeMenu}>My Books</Link>
                     </li>
                 )}
 
                 {isPrivilegedUser && (
                     <li className={activePage === "users" ? "active" : ""}>
-                        <Link to="/users">Users</Link>
+                        <Link to="/users" onClick={closeMenu}>Users</Link>
                     </li>
                 )}
 
                 {isPrivilegedUser && (
                     <li className={activePage === "borrowing-log" || activePage === "logs" ? "active" : ""}>
-                        <Link to="/borrowing-log">Logs</Link>
+                        <Link to="/borrowing-log" onClick={closeMenu}>Logs</Link>
                     </li>
                 )}
             </ul>
 
-            <div className="auth-buttons ms-auto pe-4">
+            <div className="auth-buttons ms-lg-auto pe-lg-4">
                 {token ? (
-                    <div className="d-flex align-items-center gap-3">
-                        <button onClick={handleLogout} className="btn btn-danger fw-semibold px-4 shadow-sm">
+                    <div className="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-3 w-100">
+                        <div className="d-flex align-items-center gap-2 order-1 order-lg-2">
+                            <div
+                                className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0"
+                                style={{ width: "40px", height: "40px", fontSize: "1.2rem" }}
+                                title={username}
+                            >
+                                {userInitial}
+                            </div>
+                            <span className="text-white fw-semibold d-lg-none">{username}</span>
+                        </div>
+
+                        <button
+                            onClick={handleLogout}
+                            className="btn btn-danger fw-semibold px-4 shadow-sm order-2 order-lg-1"
+                        >
                             Logout
                         </button>
-
-                        <div
-                            className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                            style={{ width: "40px", height: "40px", fontSize: "1.2rem" }}
-                            title={username}
-                        >
-                            {userInitial}
-                        </div>
                     </div>
                 ) : (
-                    <>
-                        <Link className="btn btn-outline-primary text-white border-white me-3" to="/login">Login</Link>
-                        <Link className="btn btn-primary shadow-sm" to="/signup">Sign Up</Link>
-                    </>
+                    <div className="d-flex flex-column flex-lg-row gap-2 w-100">
+                        <Link
+                            className="btn btn-outline-primary text-white border-white me-lg-2"
+                            to="/login"
+                            onClick={closeMenu}
+                        >
+                            Login
+                        </Link>
+                        <Link
+                            className="btn btn-primary shadow-sm"
+                            to="/signup"
+                            onClick={closeMenu}
+                        >
+                            Sign Up
+                        </Link>
+                    </div>
                 )}
             </div>
         </nav>

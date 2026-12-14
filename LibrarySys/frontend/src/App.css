@@ -116,3 +116,58 @@
     animation: slideBackground 35s ease-in-out infinite;
     opacity: 0.85;
 }
+
+/* Responsive Mobile Navbar (< 992px) */
+@media (max-width: 991.98px) {
+    .curved-navbar {
+        flex-wrap: wrap !important;
+        height: auto !important;
+        min-height: 64px !important;
+        padding: 0.75rem 0 !important;
+        border-radius: 0 0 20px 20px !important;
+    }
+
+        .curved-navbar .navbar-mobile-toggle {
+            border-color: rgba(255, 255, 255, 0.35);
+            padding: 0.35rem 0.65rem;
+            border-radius: 8px;
+        }
+
+        .curved-navbar .nav-links,
+        .curved-navbar .auth-buttons {
+            display: none !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 1rem !important;
+        }
+
+        .curved-navbar.menu-open .nav-links {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 0.35rem !important;
+            margin-top: 0.75rem !important;
+            padding-top: 0.75rem !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+            .curved-navbar.menu-open .nav-links li {
+                width: 100%;
+            }
+
+                .curved-navbar.menu-open .nav-links li a {
+                    display: block;
+                    width: 100%;
+                    padding: 0.55rem 0.9rem;
+                    border-radius: 10px;
+                }
+
+        .curved-navbar.menu-open .auth-buttons {
+            display: flex !important;
+            flex-direction: column !important;
+            margin-top: 0.75rem !important;
+            padding-top: 0.75rem !important;
+            padding-bottom: 0.35rem !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+}
