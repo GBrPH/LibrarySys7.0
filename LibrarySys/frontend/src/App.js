@@ -24,6 +24,10 @@ import Settings from "./pages/Settings";
 
 function AppContent() {
     const location = useLocation();
+    const isAuthenticated = Boolean(
+        (localStorage.getItem("token") || sessionStorage.getItem("token"))?.trim()
+    );
+    const defaultRoute = isAuthenticated ? "/dashboard" : "/login";
 
     let layoutClass = "layout-default";
 
@@ -40,7 +44,7 @@ function AppContent() {
     return (
         <div className={`app-wrapper theme-midnight ${layoutClass}`}>
             <Routes>
-                <Route path="/" element={<Navigate to="/login" replace />} />
+                <Route path="/" element={<Navigate to={defaultRoute} replace />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
 
@@ -62,7 +66,7 @@ function AppContent() {
 
                 <Route path="/settings" element={<PrivateRoute><Settings /></PrivateRoute>} />
 
-                <Route path="*" element={<Navigate to="/login" replace />} />
+                <Route path="*" element={<Navigate to={defaultRoute} replace />} />
             </Routes>
         </div>
     );

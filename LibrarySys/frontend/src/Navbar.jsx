@@ -23,10 +23,11 @@ function Navbar({ activePage }) {
     return (
         <nav className="curved-navbar d-flex align-items-center">
             {/* Brand Logo */}
+            {/* Brand Logo */}
             <div className="navbar-brand-container ps-4">
                 <Link
                     className="text-white fw-bold fs-4 text-decoration-none"
-                    to="/"
+                    to={token ? "/dashboard" : "/login"}
                     style={{ caretColor: "transparent", userSelect: "none", outline: "none" }}
                 >
                     LibrarySys

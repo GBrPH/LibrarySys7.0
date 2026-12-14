@@ -64,7 +64,6 @@ function UpdateUser() {
         };
 
         try {
-            // 1. Update username, role, and active status
             await axios.put(
                 `${process.env.REACT_APP_API_URL}/api/User/UpdateUser/${id}`,
                 {
@@ -77,7 +76,6 @@ function UpdateUser() {
                 { headers }
             );
 
-            // 2. Save Full Name using the live UpdateFullName endpoint
             await axios.put(
                 `${process.env.REACT_APP_API_URL}/api/User/UpdateFullName`,
                 {
