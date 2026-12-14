@@ -56,23 +56,37 @@ function UpdateUser() {
         setSaving(true);
         setMessage({ text: "", type: "" });
 
+        const trimmedUsername = username.trim();
+        const trimmedFullName = fullName.trim();
+        const headers = {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+        };
+
         try {
+            // 1. Update username, role, and active status
             await axios.put(
                 `${process.env.REACT_APP_API_URL}/api/User/UpdateUser/${id}`,
                 {
                     id: parseInt(id, 10),
-                    fullName: fullName.trim(),
-                    username: username.trim(),
+                    fullName: trimmedFullName,
+                    username: trimmedUsername,
                     role,
                     isActive
                 },
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json"
-                    }
-                }
+                { headers }
             );
+
+            // 2. Save Full Name using the live UpdateFullName endpoint
+            await axios.put(
+                `${process.env.REACT_APP_API_URL}/api/User/UpdateFullName`,
+                {
+                    username: trimmedUsername,
+                    fullName: trimmedFullName
+                },
+                { headers }
+            );
+
             navigate("/users");
         } catch (err) {
             console.error("Error updating user:", err);
