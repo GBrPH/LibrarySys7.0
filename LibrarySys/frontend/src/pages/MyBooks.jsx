@@ -321,10 +321,6 @@ function MyBooks() {
                                         <span>&#9776;</span>
                                     </button>
                                 </div>
-
-                                <Link to="/settings" className="btn btn-outline-light" title="Settings">
-                                    <span>&#9881;</span>
-                                </Link>
                             </div>
                         </div>
 
