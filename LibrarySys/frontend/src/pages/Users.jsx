@@ -296,7 +296,7 @@ function Users() {
                                                     </div>
                                                 </div>
                                             </div>
-                                        );
+                                        ); 
                                     })}
                                     {filteredUsers.length === 0 && <div className="col-12 text-center text-white py-5">No users found.</div>}
                                 </div>
