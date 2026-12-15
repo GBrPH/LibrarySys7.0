@@ -4,6 +4,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 
 function Navbar({ activePage }) {
     const navigate = useNavigate();
+    const [menuOpen, setMenuOpen] = useState(false);
 
     const getStoredDisplayName = () =>
         (
@@ -15,15 +16,13 @@ function Navbar({ activePage }) {
         ).trim();
 
     const [displayName, setDisplayName] = useState(getStoredDisplayName);
+    const userInitial = displayName.charAt(0).toUpperCase();
 
-    const roleString =
-        (localStorage.getItem("role") || sessionStorage.getItem("role"))?.toUpperCase() || "";
-    const usernameString =
-        (localStorage.getItem("username") || sessionStorage.getItem("username"))?.toUpperCase() || "";
-    const isPrivilegedUser =
-        roleString.includes("LIBRARIAN") ||
-        roleString.includes("ADMIN") ||
-        usernameString === "HMIR";
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    const roleString = (localStorage.getItem("role") || sessionStorage.getItem("role"))?.toUpperCase() || "";
+    const usernameString = (localStorage.getItem("username") || sessionStorage.getItem("username"))?.toUpperCase() || "";
+
+    const isPrivilegedUser = roleString.includes("LIBRARIAN") || roleString.includes("ADMIN") || usernameString === "HMIR";
 
     useEffect(() => {
         const syncProfileName = () => {
@@ -38,135 +37,123 @@ function Navbar({ activePage }) {
         };
     }, []);
 
+    const closeMenu = () => setMenuOpen(false);
+
     const handleLogout = () => {
-        ["token", "username", "role", "fullName"].forEach((key) => {
-            localStorage.removeItem(key);
-            sessionStorage.removeItem(key);
-        });
+        closeMenu();
+        localStorage.clear();
+        sessionStorage.clear();
         navigate("/login");
     };
 
-    const avatarInitial = displayName.charAt(0).toUpperCase();
-
     return (
-        <nav
-            className="navbar navbar-expand-lg navbar-dark px-4 py-3 border-bottom"
-            style={{
-                backgroundColor: "rgba(15, 23, 42, 0.85)",
-                backdropFilter: "blur(12px)",
-                borderColor: "rgba(255, 255, 255, 0.08)"
-            }}
-        >
-            <div className="container-fluid px-0">
-                <Link className="navbar-brand fw-bold text-white fs-4 me-4" to="/dashboard">
+        <nav className={`curved-navbar d-flex align-items-center ${menuOpen ? "menu-open" : ""}`}>
+            {/* Brand Logo */}
+            <div className="navbar-brand-container ps-3 ps-lg-4">
+                <Link
+                    className="text-white fw-bold fs-4 text-decoration-none"
+                    to={token ? "/dashboard" : "/login"}
+                    onClick={closeMenu}
+                    style={{ caretColor: "transparent", userSelect: "none", outline: "none" }}
+                >
                     LibrarySys
                 </Link>
+            </div>
 
-                <button
-                    className="navbar-toggler border-0 shadow-none"
-                    type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#mainNavbar"
-                    aria-controls="mainNavbar"
-                    aria-expanded="false"
-                    aria-label="Toggle navigation"
-                >
-                    <span className="navbar-toggler-icon"></span>
-                </button>
+            {/* Mobile Hamburger Button */}
+            <button
+                type="button"
+                className="btn btn-outline-light d-lg-none ms-auto me-3 navbar-mobile-toggle"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-expanded={menuOpen}
+                aria-label="Toggle navigation"
+            >
+                {menuOpen ? (
+                    <span className="fw-bold fs-5 lh-1">&times;</span>
+                ) : (
+                    <span className="fw-bold fs-5 lh-1">&#9776;</span>
+                )}
+            </button>
 
-                <div className="collapse navbar-collapse" id="mainNavbar">
-                    <ul className="navbar-nav me-auto mb-2 mb-lg-0 gap-1">
-                        <li className="nav-item">
-                            <Link
-                                className={`nav-link px-3 rounded-3 fw-semibold ${activePage === "dashboard"
-                                        ? "active bg-primary text-white"
-                                        : "text-white-50"
-                                    }`}
-                                to="/dashboard"
-                            >
-                                Dashboard
-                            </Link>
-                        </li>
-                        <li className="nav-item">
-                            <Link
-                                className={`nav-link px-3 rounded-3 fw-semibold ${activePage === "books"
-                                        ? "active bg-primary text-white"
-                                        : "text-white-50"
-                                    }`}
-                                to="/books"
-                            >
-                                Books
-                            </Link>
-                        </li>
-                        <li className="nav-item">
-                            <Link
-                                className={`nav-link px-3 rounded-3 fw-semibold ${activePage === "my-books"
-                                        ? "active bg-primary text-white"
-                                        : "text-white-50"
-                                    }`}
-                                to="/my-books"
-                            >
-                                My Books
-                            </Link>
-                        </li>
-                        {isPrivilegedUser && (
-                            <>
-                                <li className="nav-item">
-                                    <Link
-                                        className={`nav-link px-3 rounded-3 fw-semibold ${activePage === "users"
-                                                ? "active bg-primary text-white"
-                                                : "text-white-50"
-                                            }`}
-                                        to="/users"
-                                    >
-                                        Users
-                                    </Link>
-                                </li>
-                                <li className="nav-item">
-                                    <Link
-                                        className={`nav-link px-3 rounded-3 fw-semibold ${activePage === "borrowing-log" || activePage === "logs"
-                                                ? "active bg-primary text-white"
-                                                : "text-white-50"
-                                            }`}
-                                        to="/borrowing-log"
-                                    >
-                                        Logs
-                                    </Link>
-                                </li>
-                            </>
-                        )}
-                    </ul>
+            <ul className="nav-links mx-lg-auto">
+                <li className={activePage === "dashboard" ? "active" : ""}>
+                    <Link to="/dashboard" onClick={closeMenu}>Dashboard</Link>
+                </li>
+                <li className={activePage === "books" ? "active" : ""}>
+                    <Link to="/books" onClick={closeMenu}>Books</Link>
+                </li>
 
-                    <div className="d-flex align-items-center gap-3 mt-2 mt-lg-0">
+                {!isPrivilegedUser && (
+                    <li className={activePage === "my-books" ? "active" : ""}>
+                        <Link to="/my-books" onClick={closeMenu}>My Books</Link>
+                    </li>
+                )}
+
+                {isPrivilegedUser && (
+                    <li className={activePage === "users" ? "active" : ""}>
+                        <Link to="/users" onClick={closeMenu}>Users</Link>
+                    </li>
+                )}
+
+                {isPrivilegedUser && (
+                    <li className={activePage === "borrowing-log" || activePage === "logs" ? "active" : ""}>
+                        <Link to="/borrowing-log" onClick={closeMenu}>Logs</Link>
+                    </li>
+                )}
+            </ul>
+
+            <div className="auth-buttons ms-lg-auto pe-lg-4">
+                {token ? (
+                    <div className="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-3 w-100">
+                        <Link
+                            to="/settings"
+                            onClick={closeMenu}
+                            title={displayName}
+                            aria-label="Account Settings"
+                            className="d-flex align-items-center gap-2 order-1 order-lg-2 text-decoration-none"
+                        >
+                            <div
+                                className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0"
+                                style={{
+                                    width: "40px",
+                                    height: "40px",
+                                    fontSize: "1.2rem",
+                                    border:
+                                        activePage === "settings"
+                                            ? "2px solid #ffffff"
+                                            : "2px solid transparent"
+                                }}
+                            >
+                                {userInitial}
+                            </div>
+                            <span className="text-white fw-semibold d-lg-none">{displayName}</span>
+                        </Link>
+
                         <button
-                            type="button"
                             onClick={handleLogout}
-                            className="btn btn-danger fw-semibold px-3 shadow-sm"
-                            style={{ borderRadius: "8px" }}
+                            className="btn btn-danger fw-semibold px-4 shadow-sm order-2 order-lg-1"
                         >
                             Logout
                         </button>
-
+                    </div>
+                ) : (
+                    <div className="d-flex flex-column flex-lg-row gap-2 w-100">
                         <Link
-                            to="/settings"
-                            title={displayName}
-                            aria-label="Account Settings"
-                            className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center text-decoration-none shadow-sm flex-shrink-0"
-                            style={{
-                                width: "40px",
-                                height: "40px",
-                                fontSize: "1rem",
-                                cursor: "pointer",
-                                border:
-                                    activePage === "settings"
-                                        ? "2px solid #ffffff"
-                                        : "2px solid transparent"
-                            }}
+                            className="btn btn-outline-primary text-white border-white me-lg-2"
+                            to="/login"
+                            onClick={closeMenu}
                         >
-                            {avatarInitial}
+                            Login
+                        </Link>
+                        <Link
+                            className="btn btn-primary shadow-sm"
+                            to="/signup"
+                            onClick={closeMenu}
+                        >
+                            Sign Up
                         </Link>
                     </div>
-                </div>
+                )}
             </div>
         </nav>
     );
