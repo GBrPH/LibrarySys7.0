@@ -23,7 +23,7 @@ namespace LibrarySys.BackEnd.Repositories
                     new User
                     {
                         Username = "HMIR",
-                        Password = "123456", 
+                        Password = "123456",
                         FullName = "Head Librarian",
                         Role = "Librarian",
                         IsActive = true
@@ -99,6 +99,11 @@ namespace LibrarySys.BackEnd.Repositories
             existing.FullName = newFullName;
             _db.SaveChanges();
             return existing;
+        }
+
+        public bool HasActiveLoans(int id)
+        {
+            return _db.BorrowingLogs.Any(b => b.UserId == id && b.ReturnDate == null);
         }
 
         public bool Delete(int id)

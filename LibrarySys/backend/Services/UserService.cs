@@ -1,6 +1,7 @@
 ﻿using LibrarySys.BackEnd.DTOs;
 using LibrarySys.BackEnd.Models;
 using LibrarySys.BackEnd.Repositories;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -86,6 +87,7 @@ namespace LibrarySys.BackEnd.Services
             var updated = _repo.Update(model);
             return ToDto(updated);
         }
+
         public UserDto UpdateFullName(string username, string newFullName)
         {
             var updatedUser = _repo.UpdateFullName(username, newFullName);
@@ -102,5 +104,28 @@ namespace LibrarySys.BackEnd.Services
         }
 
         public bool Delete(int id) => _repo.Delete(id);
+
+        public (bool Success, string Message, int StatusCode) DeleteUser(int id, string currentUsername)
+        {
+            var user = _repo.GetById(id);
+            if (user == null)
+                return (false, "User not found.", 404);
+
+            if (!string.IsNullOrWhiteSpace(currentUsername) &&
+                !string.IsNullOrWhiteSpace(user.Username) &&
+                user.Username.Trim().Equals(currentUsername.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return (false, "You cannot delete your own account.", 400);
+            }
+
+            if (_repo.HasActiveLoans(id))
+                return (false, "Cannot delete user because they still have active book loans.", 400);
+
+            var deleted = _repo.Delete(id);
+            if (!deleted)
+                return (false, "Failed to delete user account.", 500);
+
+            return (true, "User deleted successfully.", 204);
+        }
     }
 }

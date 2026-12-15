@@ -1,4 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Claims;
 using LibrarySys.BackEnd.DTOs;
 using LibrarySys.BackEnd.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -153,9 +156,15 @@ namespace LibrarySys.BackEnd.Controllers
         [Authorize(Roles = "Librarian")]
         public IActionResult DeleteUser(int id)
         {
-            var deleted = _userService.Delete(id);
-            if (!deleted) return NotFound();
+            var currentUsername = User.Identity?.Name ?? User.FindFirst(ClaimTypes.Name)?.Value;
+            var result = _userService.DeleteUser(id, currentUsername);
+
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode, new { message = result.Message });
+            }
+
             return NoContent();
         }
     }
-} 
+}
