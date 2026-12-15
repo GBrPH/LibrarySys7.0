@@ -156,6 +156,7 @@ function Navbar({ activePage }) {
                                 width: "40px",
                                 height: "40px",
                                 fontSize: "1rem",
+                                cursor: "pointer",
                                 border:
                                     activePage === "settings"
                                         ? "2px solid #ffffff"
