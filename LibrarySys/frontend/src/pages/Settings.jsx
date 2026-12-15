@@ -1,42 +1,94 @@
-﻿import React, { useState } from "react";
+﻿import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Navbar from "../Navbar";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 function Settings() {
+    const navigate = useNavigate();
+
+    const [username, setUsername] = useState("");
+    const [role, setRole] = useState("");
     const [fullName, setFullName] = useState("");
-    const [message, setMessage] = useState({ text: "", type: "" });
-    const [loading, setLoading] = useState(false);
+    const [savedFullName, setSavedFullName] = useState("");
+    const [validationError, setValidationError] = useState("");
+    const [statusMessage, setStatusMessage] = useState({ text: "", type: "" });
+    const [saving, setSaving] = useState(false);
 
-    const currentUsername = localStorage.getItem("username")?.trim() || "User";
-    const roleString = localStorage.getItem("role")?.toUpperCase() || "MEMBER";
-
-    const handleUpdateName = async (e) => {
-        e.preventDefault();
-
-        if (!fullName.trim()) {
-            setMessage({ text: "Please enter a valid name.", type: "warning" });
-            return;
-        }
-
-        setLoading(true);
-        setMessage({ text: "", type: "" });
-
-        const token = localStorage.getItem("token")?.trim();
-        const storedUsername = localStorage.getItem("username")?.trim();
-
-        if (!token || !storedUsername) {
-            setMessage({ text: "Session missing. Please log in again.", type: "danger" });
-            setLoading(false);
-            return;
-        }
-
+    const decodeJwtPayload = (token) => {
         try {
-            const response = await axios.put(
-                `${process.env.REACT_APP_API_URL}/api/User/UpdateFullName`,
+            const base64Url = token.split(".")[1];
+            const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+            const jsonPayload = decodeURIComponent(
+                atob(base64)
+                    .split("")
+                    .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+                    .join("")
+            );
+            return JSON.parse(jsonPayload);
+        } catch {
+            return {};
+        }
+    };
+
+    useEffect(() => {
+        const token = (localStorage.getItem("token") || sessionStorage.getItem("token"))?.trim();
+        if (!token) {
+            navigate("/login");
+            return;
+        }
+
+        const claims = decodeJwtPayload(token);
+
+        const storedUsername =
+            (localStorage.getItem("username") || sessionStorage.getItem("username"))?.trim() ||
+            claims.unique_name ||
+            claims["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"] ||
+            "";
+
+        const storedRole =
+            (localStorage.getItem("role") || sessionStorage.getItem("role"))?.trim() ||
+            claims.role ||
+            claims["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ||
+            "Borrower";
+
+        const storedFullName =
+            (localStorage.getItem("fullName") || sessionStorage.getItem("fullName"))?.trim() ||
+            claims.fullName ||
+            claims.FullName ||
+            storedUsername;
+
+        setUsername(storedUsername);
+        setRole(storedRole);
+        setFullName(storedFullName);
+        setSavedFullName(storedFullName);
+    }, [navigate]);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setValidationError("");
+        setStatusMessage({ text: "", type: "" });
+
+        const trimmedFullName = fullName.trim();
+        if (!trimmedFullName) {
+            setValidationError("Full name is required and cannot be empty.");
+            return;
+        }
+
+        const token = (localStorage.getItem("token") || sessionStorage.getItem("token"))?.trim();
+        if (!token || !username) {
+            navigate("/login");
+            return;
+        }
+
+        setSaving(true);
+        try {
+            const baseUrl = process.env.REACT_APP_API_URL || "";
+            const res = await axios.put(
+                `${baseUrl}/api/User/UpdateFullName`,
                 {
-                    username: storedUsername,
-                    fullName: fullName.trim()
+                    username: username,
+                    fullName: trimmedFullName
                 },
                 {
                     headers: {
@@ -46,71 +98,165 @@ function Settings() {
                 }
             );
 
-            setMessage({ text: response.data.message || "Profile updated successfully!", type: "success" });
-            setFullName("");
+            const updatedName =
+                (res.data?.fullName || res.data?.FullName || trimmedFullName).trim();
 
+            const activeStorage = localStorage.getItem("token") ? localStorage : sessionStorage;
+            activeStorage.setItem("fullName", updatedName);
+            if (localStorage.getItem("fullName") !== null) {
+                localStorage.setItem("fullName", updatedName);
+            }
+            if (sessionStorage.getItem("fullName") !== null) {
+                sessionStorage.setItem("fullName", updatedName);
+            }
+
+            setFullName(updatedName);
+            setSavedFullName(updatedName);
+            setStatusMessage({
+                text: "Your full name has been updated successfully.",
+                type: "success"
+            });
+
+            window.dispatchEvent(new Event("profileUpdated"));
         } catch (err) {
-            console.error("Profile update error:", err);
-            const errorText = err.response?.data?.message || "Failed to update profile.";
-            setMessage({ text: errorText, type: "danger" });
+            const errText =
+                err.response?.data?.message ||
+                (typeof err.response?.data === "string" ? err.response.data : null) ||
+                "Failed to update your full name.";
+            setStatusMessage({ text: errText, type: "danger" });
         } finally {
-            setLoading(false);
+            setSaving(false);
         }
     };
 
+    const displayInitial = (savedFullName || username || "U").charAt(0).toUpperCase();
+
     return (
-        <div className="container-fluid bg-light min-vh-100 p-0">
+        <div className="p-0 min-vh-100">
             <Navbar activePage="settings" />
 
-            <div className="container py-5">
+            <div className="container py-4 px-4">
                 <div className="row justify-content-center">
-                    <div className="col-md-8 col-lg-6">
+                    <div className="col-12 col-md-8 col-lg-6">
+                        <div className="mb-4">
+                            <h4 className="fw-bold text-white mb-1">Account Settings</h4>
+                            <p className="text-white-50 small mb-0">
+                                View your account details and update your display name.
+                            </p>
+                        </div>
 
-                        <div className="card border-0 shadow-sm mb-4" style={{ borderRadius: "16px", background: "linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%)" }}>
-                            <div className="card-body p-4 text-center text-white">
-                                <div className="bg-white text-primary fw-bold rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 shadow"
-                                    style={{ width: "70px", height: "70px", fontSize: "1.8rem" }}>
-                                    {currentUsername.charAt(0).toUpperCase()}
+                        {/* Read-Only Profile Summary Card */}
+                        <div
+                            className="card border-0 shadow glass-panel p-4 mb-4"
+                            style={{ borderRadius: "16px" }}
+                        >
+                            <div className="d-flex align-items-center gap-3">
+                                <div
+                                    className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
+                                    style={{ width: "56px", height: "56px", fontSize: "1.4rem" }}
+                                >
+                                    {displayInitial}
                                 </div>
-                                <h4 className="fw-bold mb-1">{currentUsername}</h4>
-                                <span className="badge bg-light text-primary px-3 py-2 rounded-pill shadow-sm">
-                                    {roleString}
-                                </span>
+                                <div className="overflow-hidden">
+                                    <h5 className="fw-bold text-dark mb-1 text-truncate">
+                                        {savedFullName || username}
+                                    </h5>
+                                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                                        <span className="text-dark opacity-75 small fw-semibold">
+                                            @{username}
+                                        </span>
+                                        <span className="badge bg-primary">{role}</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <div className="card border-0 shadow-sm p-4 p-md-5" style={{ borderRadius: "16px" }}>
-                            <h4 className="fw-bold text-dark mb-1">Account Settings</h4>
-                            <p className="text-muted small mb-4">Manage your personal profile information.</p>
+                        {/* Editable Full Name Card */}
+                        <div
+                            className="card border-0 shadow glass-panel p-4 p-md-5"
+                            style={{ borderRadius: "16px" }}
+                        >
+                            <h6 className="fw-bold text-dark mb-3">Profile Information</h6>
 
-                            {message.text && (
-                                <div className={`alert alert-${message.type} alert-dismissible fade show`} role="alert">
-                                    {message.text}
-                                    <button type="button" className="btn-close" onClick={() => setMessage({ text: "", type: "" })}></button>
+                            {statusMessage.text && (
+                                <div
+                                    className={`alert alert-${statusMessage.type} alert-dismissible fade show`}
+                                    role="alert"
+                                >
+                                    {statusMessage.text}
+                                    <button
+                                        type="button"
+                                        className="btn-close"
+                                        onClick={() => setStatusMessage({ text: "", type: "" })}
+                                    ></button>
                                 </div>
                             )}
 
-                            <form onSubmit={handleUpdateName}>
-                                <div className="mb-4">
-                                    <label className="form-label fw-bold text-dark small">NEW FULL NAME</label>
+                            <form onSubmit={handleSubmit} noValidate>
+                                <div className="mb-3">
+                                    <label className="form-label text-dark small fw-bold">
+                                        USERNAME
+                                    </label>
                                     <input
                                         type="text"
-                                        className="form-control form-control-lg shadow-none"
-                                        placeholder="Enter your real name"
-                                        value={fullName}
-                                        onChange={(e) => setFullName(e.target.value)}
-                                        required
+                                        className="form-control shadow-none bg-light text-muted"
+                                        value={username}
+                                        readOnly
+                                        disabled
                                     />
-                                    <div className="form-text mt-2 text-muted">
-                                        This name will be used for your official library records.
-                                    </div>
                                 </div>
 
-                                <hr className="text-muted my-4" />
+                                <div className="mb-3">
+                                    <label className="form-label text-dark small fw-bold">
+                                        ROLE
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className="form-control shadow-none bg-light text-muted"
+                                        value={role}
+                                        readOnly
+                                        disabled
+                                    />
+                                </div>
 
-                                <div className="d-grid">
-                                    <button type="submit" className="btn btn-primary btn-lg fw-bold shadow-sm" disabled={loading}>
-                                        {loading ? "Saving Changes..." : "Update Full Name"}
+                                <div className="mb-4">
+                                    <label
+                                        htmlFor="settingsFullName"
+                                        className="form-label text-dark small fw-bold"
+                                    >
+                                        FULL NAME
+                                    </label>
+                                    <input
+                                        id="settingsFullName"
+                                        type="text"
+                                        className={`form-control shadow-none ${validationError ? "is-invalid" : ""
+                                            }`}
+                                        placeholder="Enter your full name"
+                                        maxLength={50}
+                                        value={fullName}
+                                        onChange={(e) => {
+                                            setFullName(e.target.value);
+                                            if (validationError) setValidationError("");
+                                        }}
+                                    />
+                                    {validationError && (
+                                        <div className="invalid-feedback fw-semibold">
+                                            {validationError}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div
+                                    className="d-flex justify-content-end pt-3 border-top"
+                                    style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}
+                                >
+                                    <button
+                                        type="submit"
+                                        className="btn btn-primary fw-semibold px-4 shadow-sm"
+                                        style={{ borderRadius: "8px" }}
+                                        disabled={saving}
+                                    >
+                                        {saving ? "Saving..." : "Save Changes"}
                                     </button>
                                 </div>
                             </form>
