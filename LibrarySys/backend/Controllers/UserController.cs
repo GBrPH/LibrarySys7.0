@@ -156,13 +156,11 @@ namespace LibrarySys.BackEnd.Controllers
         [Authorize(Roles = "Librarian")]
         public IActionResult DeleteUser(int id)
         {
-            var currentUsername = User.Identity?.Name ?? User.FindFirst(ClaimTypes.Name)?.Value;
+            var currentUsername = User.Identity?.Name;
             var result = _userService.DeleteUser(id, currentUsername);
 
             if (!result.Success)
-            {
                 return StatusCode(result.StatusCode, new { message = result.Message });
-            }
 
             return NoContent();
         }
