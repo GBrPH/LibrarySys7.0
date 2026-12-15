@@ -156,7 +156,13 @@ function Users() {
                                 </div>
                             </div>
 
-                            <div className="d-flex align-items-center justify-content-end gap-2">
+                            <div className="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                                <Link
+                                    to="/add-user"
+                                    className="btn btn-primary fw-semibold text-nowrap shadow-sm"
+                                >
+                                    + Add User
+                                </Link>
                                 <div className="btn-group" role="group">
                                     <button className={`btn ${viewMode === "grid" ? "btn-light" : "btn-outline-light"}`} onClick={() => setViewMode("grid")} title="Grid View">
                                         <span>&#9632;</span>

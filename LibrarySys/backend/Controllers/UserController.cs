@@ -99,9 +99,36 @@ namespace LibrarySys.BackEnd.Controllers
         [Authorize(Roles = "Librarian")]
         public ActionResult<UserDto> RegisterUser([FromBody] UserDto user)
         {
+            if (user == null ||
+                string.IsNullOrWhiteSpace(user.Username) ||
+                string.IsNullOrWhiteSpace(user.FullName) ||
+                string.IsNullOrWhiteSpace(user.Password))
+            {
+                return BadRequest("Full Name, Username, and Password are required.");
+            }
+
+            user.Username = user.Username.Trim();
+            user.FullName = user.FullName.Trim();
+            user.Role = string.IsNullOrWhiteSpace(user.Role) ? "Student" : user.Role.Trim();
+
+            if (user.Username.Length > 20)
+            {
+                return BadRequest("Username cannot be longer than 20 characters.");
+            }
+
+            if (user.FullName.Length > 50)
+            {
+                return BadRequest("Full Name cannot be longer than 50 characters.");
+            }
+
+            if (user.Password.Length < 6 || user.Password.Length > 24)
+            {
+                return BadRequest("Password must be between 6 and 24 characters.");
+            }
+
             var existingUser = _userService.GetAll().FirstOrDefault(u =>
                 u.Username != null &&
-                u.Username.Equals(user.Username, StringComparison.OrdinalIgnoreCase));
+                u.Username.Trim().Equals(user.Username, StringComparison.OrdinalIgnoreCase));
 
             if (existingUser != null)
             {
