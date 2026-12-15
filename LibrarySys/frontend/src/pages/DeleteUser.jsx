@@ -10,6 +10,7 @@ function DeleteUser() {
     const redirectTimer = useRef(null);
 
     const [user, setUser] = useState(null);
+    const [activeLoanCount, setActiveLoanCount] = useState(0);
     const [loading, setLoading] = useState(true);
     const [deleting, setDeleting] = useState(false);
     const [deleted, setDeleted] = useState(false);
@@ -19,6 +20,11 @@ function DeleteUser() {
         (localStorage.getItem(key) || sessionStorage.getItem(key))?.trim() || "";
 
     const currentUsername = getStored("username");
+    const roleString = getStored("role").toUpperCase();
+    const isLibrarian =
+        roleString.includes("LIBRARIAN") ||
+        roleString.includes("ADMIN") ||
+        currentUsername.toUpperCase() === "HMIR";
 
     useEffect(() => {
         return () => {
@@ -34,43 +40,101 @@ function DeleteUser() {
             navigate("/login");
             return;
         }
+        if (!isLibrarian) {
+            navigate("/dashboard");
+            return;
+        }
+
+        const baseUrl = process.env.REACT_APP_API_URL || "";
+        const headers = { Authorization: `Bearer ${token}` };
 
         setLoading(true);
-        axios
-            .get(`${process.env.REACT_APP_API_URL}/api/User/GetUserById/${id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-            .then((res) => {
-                setUser(res.data);
+        setMessage({ text: "", type: "" });
+
+        Promise.all([
+            axios.get(`${baseUrl}/api/User/GetUserById/${id}`, { headers }),
+            axios.get(`${baseUrl}/api/Borrow/GetAllLog`, { headers }).catch(() => ({ data: [] }))
+        ])
+            .then(([userRes, logsRes]) => {
+                const userData = userRes.data;
+                setUser(userData);
+
+                const targetId = String(userData?.id ?? userData?.Id ?? id);
+                const targetUsername = (userData?.username ?? userData?.Username ?? "")
+                    .trim()
+                    .toLowerCase();
+
+                const logs = Array.isArray(logsRes.data) ? logsRes.data : [];
+                const activeLoans = logs.filter((log) => {
+                    const logUserId = log.userId ?? log.UserId ?? log.borrowerId ?? log.BorrowerId ?? null;
+                    const logUsername = (
+                        log.username ??
+                        log.Username ??
+                        log.borrowerUsername ??
+                        log.BorrowerUsername ??
+                        log.borrower ??
+                        log.Borrower ??
+                        ""
+                    )
+                        .toString()
+                        .trim()
+                        .toLowerCase();
+
+                    const matchesUser =
+                        (logUserId !== null && String(logUserId) === targetId) ||
+                        (targetUsername && logUsername === targetUsername);
+
+                    if (!matchesUser) return false;
+
+                    const status = (log.status ?? log.Status ?? "").toString().trim().toLowerCase();
+                    const returnDate =
+                        log.returnDate ??
+                        log.ReturnDate ??
+                        log.returnedDate ??
+                        log.ReturnedDate ??
+                        null;
+
+                    if (status === "returned") return false;
+                    return status === "borrowed" || status === "overdue" || !returnDate;
+                });
+
+                setActiveLoanCount(activeLoans.length);
             })
             .catch((err) => {
                 console.error("Error fetching user:", err);
-                const errorText =
-                    err.response?.status === 404
+                if (err.response?.status === 401) {
+                    localStorage.clear();
+                    sessionStorage.clear();
+                    navigate("/login");
+                    return;
+                }
+                const errorText = !err.response
+                    ? "Network error: Unable to reach the server. Please check your connection."
+                    : err.response?.status === 404
                         ? "User not found."
                         : err.response?.data?.message || "Failed to load user details.";
                 setMessage({ text: errorText, type: "danger" });
             })
             .finally(() => setLoading(false));
-    }, [id, navigate]);
+    }, [id, isLibrarian, navigate]);
 
     const handleDelete = async () => {
+        if (hasActiveLoans || isSelf || deleting || deleted) return;
+
         const token = getStored("token");
         if (!token) {
             navigate("/login");
             return;
         }
 
+        const baseUrl = process.env.REACT_APP_API_URL || "";
         setDeleting(true);
         setMessage({ text: "", type: "" });
 
         try {
-            await axios.delete(
-                `${process.env.REACT_APP_API_URL}/api/User/DeleteUser/${id}`,
-                {
-                    headers: { Authorization: `Bearer ${token}` }
-                }
-            );
+            await axios.delete(`${baseUrl}/api/User/DeleteUser/${id}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
 
             setDeleted(true);
             setMessage({
@@ -83,12 +147,19 @@ function DeleteUser() {
             }, 1500);
         } catch (err) {
             console.error("Error deleting user:", err);
-            const errorText =
-                err.response?.data?.message ||
+            if (err.response?.status === 401) {
+                localStorage.clear();
+                sessionStorage.clear();
+                navigate("/login");
+                return;
+            }
+            const errorText = !err.response
+                ? "Network error: Unable to connect to the server. Please check your connection and try again."
+                : err.response?.data?.message ||
                 (typeof err.response?.data === "string" && err.response.data.trim()
                     ? err.response.data
                     : null) ||
-                "Failed to delete user. They may still have linked borrowing records.";
+                "Failed to delete user. They may still have active or linked borrowing records.";
             setMessage({ text: errorText, type: "danger" });
             setDeleting(false);
         }
@@ -103,6 +174,7 @@ function DeleteUser() {
         username &&
         username.toLowerCase() === currentUsername.toLowerCase()
     );
+    const hasActiveLoans = activeLoanCount > 0;
 
     return (
         <div className="p-0 min-vh-100">
@@ -161,8 +233,19 @@ function DeleteUser() {
                                         </span>
                                     </div>
 
+                                    {hasActiveLoans && (
+                                        <div className="alert alert-warning small mb-4" role="alert">
+                                            <strong>Deletion Blocked:</strong> This user currently has{" "}
+                                            <strong>
+                                                {activeLoanCount}{" "}
+                                                {activeLoanCount === 1 ? "active loan" : "active loans"}
+                                            </strong>
+                                            . All books must be returned before this account can be deleted.
+                                        </div>
+                                    )}
+
                                     {isSelf && (
-                                        <div className="alert alert-warning small mb-4">
+                                        <div className="alert alert-warning small mb-4" role="alert">
                                             You cannot delete the account you are currently logged in with.
                                         </div>
                                     )}
@@ -183,7 +266,7 @@ function DeleteUser() {
                                             onClick={handleDelete}
                                             className="btn btn-danger fw-semibold px-4 shadow-sm"
                                             style={{ borderRadius: "8px" }}
-                                            disabled={deleting || deleted || isSelf}
+                                            disabled={deleting || deleted || isSelf || hasActiveLoans}
                                         >
                                             {deleting
                                                 ? "Deleting..."
