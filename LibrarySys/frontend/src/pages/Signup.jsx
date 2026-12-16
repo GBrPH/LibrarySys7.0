@@ -35,7 +35,6 @@ function SignUp() {
             setIsSuccess(true);
             setMessage("Account created! Redirecting to login...");
             setTimeout(() => navigate("/login"), 1500);
-
         } catch (err) {
             console.error("Sign up failed:", err);
             setIsSuccess(false);
@@ -59,78 +58,129 @@ function SignUp() {
     };
 
     return (
-        <div className="container d-flex align-items-center justify-content-center min-vh-100">
-            <div className="row justify-content-center w-100">
-                <div className="col-md-5 col-lg-4">
-                    <div className="card shadow-lg p-4 border-0 glass-panel">
-                        <h2 className="text-center mb-4 fw-bold text-dark">Sign Up</h2>
+        <main
+            id="main-content"
+            className="d-flex align-items-center justify-content-center min-vh-100 px-3 py-4"
+        >
+            <div
+                className="card shadow-lg p-4 p-sm-5 border-0 glass-panel w-100"
+                style={{ maxWidth: "420px", borderRadius: "16px" }}
+            >
+                <h1 className="h3 text-center mb-4 fw-bold text-dark">Sign Up</h1>
 
-                        <form onSubmit={handleSignUp}>
-                            <div className="mb-3">
-                                <label className="form-label text-dark fw-semibold small">Name (What should we call you?)</label>
-                                <input
-                                    type="text"
-                                    className="form-control form-control-lg fs-6 shadow-none"
-                                    value={fullName}
-                                    maxLength={50}
-                                    onChange={(e) => setFullName(e.target.value)}
-                                    required
-                                />
-                            </div>
+                <form onSubmit={handleSignUp} className="text-start">
+                    <div className="mb-3">
+                        <label
+                            htmlFor="signupFullName"
+                            className="form-label text-dark fw-semibold small mb-1"
+                        >
+                            Name (What should we call you?)
+                        </label>
+                        <input
+                            id="signupFullName"
+                            name="fullName"
+                            type="text"
+                            autoComplete="name"
+                            className="form-control py-2"
+                            value={fullName}
+                            maxLength={50}
+                            onChange={(e) => setFullName(e.target.value)}
+                            required
+                        />
+                    </div>
 
-                            <div className="mb-3">
-                                <label className="form-label text-dark fw-semibold small">Username</label>
-                                <input
-                                    type="text"
-                                    className="form-control form-control-lg fs-6 shadow-none"
-                                    value={username}
-                                    maxLength={20}
-                                    onChange={(e) => setUsername(e.target.value)}
-                                    required
-                                />
-                            </div>
+                    <div className="mb-3">
+                        <label
+                            htmlFor="signupUsername"
+                            className="form-label text-dark fw-semibold small mb-1"
+                        >
+                            Username
+                        </label>
+                        <input
+                            id="signupUsername"
+                            name="username"
+                            type="text"
+                            autoComplete="username"
+                            className="form-control py-2"
+                            value={username}
+                            maxLength={20}
+                            onChange={(e) => setUsername(e.target.value)}
+                            required
+                        />
+                    </div>
 
-                            <div className="mb-4">
-                                <label className="form-label text-dark fw-semibold small">Password</label>
-                                <div className="input-group">
-                                    <input
-                                        type={showPassword ? "text" : "password"}
-                                        className="form-control form-control-lg fs-6 shadow-none border-end-0"
-                                        value={password}
-                                        minLength={6}
-                                        maxLength={24}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        required
-                                    />
-                                    <button
-                                        type="button"
-                                        className="btn btn-outline-secondary bg-white border-start-0"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                    >
-                                        {showPassword ? "⚿" : "🔒︎"}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <button type="submit" className="btn btn-primary w-100 btn-lg fs-6 shadow-sm" disabled={isLoading}>
-                                {isLoading ? <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> : "Register"}
+                    <div className="mb-4">
+                        <label
+                            htmlFor="signupPassword"
+                            className="form-label text-dark fw-semibold small mb-1"
+                        >
+                            Password
+                        </label>
+                        <div className="input-group">
+                            <input
+                                id="signupPassword"
+                                name="password"
+                                type={showPassword ? "text" : "password"}
+                                autoComplete="new-password"
+                                className="form-control py-2 border-end-0"
+                                value={password}
+                                minLength={6}
+                                maxLength={24}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
+                            <button
+                                type="button"
+                                className="btn btn-outline-secondary bg-white border-start-0 px-3"
+                                onClick={() => setShowPassword(!showPassword)}
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                aria-pressed={showPassword}
+                            >
+                                <span aria-hidden="true">
+                                    {showPassword ? "⚿" : "🔒︎"}
+                                </span>
                             </button>
-                        </form>
-
-                        {message && (
-                            <p className={`mt-3 text-center mb-0 fw-semibold ${isSuccess ? "text-success" : "text-danger"}`}>
-                                {message}
-                            </p>
-                        )}
-
-                        <div className="text-center mt-4">
-                            <span className="text-dark opacity-75 small">Already have an account? </span>
-                            <Link to="/login" className="text-decoration-none fw-semibold text-primary">Login</Link>
                         </div>
                     </div>
+
+                    <button
+                        type="submit"
+                        className="btn btn-primary w-100 py-2 fw-semibold shadow-sm"
+                        disabled={isLoading}
+                    >
+                        {isLoading ? (
+                            <>
+                                <span
+                                    className="spinner-border spinner-border-sm me-2"
+                                    role="status"
+                                    aria-hidden="true"
+                                ></span>
+                                <span>Registering...</span>
+                            </>
+                        ) : (
+                            "Register"
+                        )}
+                    </button>
+                </form>
+
+                {message && (
+                    <p
+                        role={isSuccess ? "status" : "alert"}
+                        className={`mt-3 text-center mb-0 small fw-semibold ${isSuccess ? "text-success" : "text-danger"
+                            }`}
+                    >
+                        {message}
+                    </p>
+                )}
+
+                <div className="text-center mt-4">
+                    <span className="text-dark opacity-75 small">Already have an account? </span>
+                    <Link to="/login" className="text-decoration-none fw-semibold text-primary small">
+                        Login
+                    </Link>
                 </div>
             </div>
-        </div>
+        </main>
     );
 }
 
