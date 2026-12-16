@@ -86,117 +86,116 @@ function Login() {
     return (
         <main
             id="main-content"
-            className="container d-flex align-items-center justify-content-center min-vh-100 py-4"
+            className="d-flex align-items-center justify-content-center min-vh-100 px-3 py-4"
         >
-            <div className="row justify-content-center w-100">
-                <div className="col-12 col-sm-10 col-md-6 col-lg-4">
-                    <div className="card shadow-lg p-4 border-0 glass-panel">
-                        <h1 className="h2 text-center mb-4 fw-bold text-dark">Login</h1>
+            <div
+                className="card shadow-lg p-4 p-sm-5 border-0 glass-panel w-100"
+                style={{ maxWidth: "420px", borderRadius: "16px" }}
+            >
+                <h1 className="h3 text-center mb-4 fw-bold text-dark">Login</h1>
 
-                        <form onSubmit={handleLogin}>
-                            <div className="mb-3">
-                                <label
-                                    htmlFor="loginUsername"
-                                    className="form-label text-dark fw-semibold small"
-                                >
-                                    Username
-                                </label>
-                                <input
-                                    id="loginUsername"
-                                    name="username"
-                                    type="text"
-                                    autoComplete="username"
-                                    className="form-control form-control-lg fs-6"
-                                    value={username}
-                                    maxLength={20}
-                                    onChange={(e) => setUsername(e.target.value)}
-                                    required
-                                />
-                            </div>
+                <form onSubmit={handleLogin} className="text-start">
+                    <div className="mb-3">
+                        <label
+                            htmlFor="loginUsername"
+                            className="form-label text-dark fw-semibold small mb-1"
+                        >
+                            Username
+                        </label>
+                        <input
+                            id="loginUsername"
+                            name="username"
+                            type="text"
+                            autoComplete="username"
+                            className="form-control py-2"
+                            value={username}
+                            maxLength={20}
+                            onChange={(e) => setUsername(e.target.value)}
+                            required
+                        />
+                    </div>
 
-                            <div className="mb-2">
-                                <label
-                                    htmlFor="loginPassword"
-                                    className="form-label text-dark fw-semibold small"
-                                >
-                                    Password
-                                </label>
-                                <div className="input-group">
-                                    <input
-                                        id="loginPassword"
-                                        name="password"
-                                        type={showPassword ? "text" : "password"}
-                                        autoComplete="current-password"
-                                        className="form-control form-control-lg fs-6 border-end-0"
-                                        value={password}
-                                        maxLength={50}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        required
-                                    />
-                                    <button
-                                        type="button"
-                                        className="btn btn-outline-secondary bg-white border-start-0"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        aria-label={showPassword ? "Hide password" : "Show password"}
-                                        aria-pressed={showPassword}
-                                    >
-                                        <span aria-hidden="true">
-                                            {showPassword ? "⚿" : "🔒︎"}
-                                        </span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="form-check mb-4 mt-2">
-                                <input
-                                    className="form-check-input"
-                                    type="checkbox"
-                                    id="rememberMe"
-                                    checked={rememberMe}
-                                    onChange={(e) => setRememberMe(e.target.checked)}
-                                />
-                                <label className="form-check-label text-dark small" htmlFor="rememberMe">
-                                    Remember Me
-                                </label>
-                            </div>
-
+                    <div className="mb-2">
+                        <label
+                            htmlFor="loginPassword"
+                            className="form-label text-dark fw-semibold small mb-1"
+                        >
+                            Password
+                        </label>
+                        <div className="input-group">
+                            <input
+                                id="loginPassword"
+                                name="password"
+                                type={showPassword ? "text" : "password"}
+                                autoComplete="current-password"
+                                className="form-control py-2 border-end-0"
+                                value={password}
+                                maxLength={50}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
                             <button
-                                type="submit"
-                                className="btn btn-primary w-100 btn-lg fs-6 shadow-sm"
-                                disabled={isLoading}
+                                type="button"
+                                className="btn btn-outline-secondary bg-white border-start-0 px-3"
+                                onClick={() => setShowPassword(!showPassword)}
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                aria-pressed={showPassword}
                             >
-                                {isLoading ? (
-                                    <>
-                                        <span
-                                            className="spinner-border spinner-border-sm me-2"
-                                            role="status"
-                                            aria-hidden="true"
-                                        ></span>
-                                        <span>Logging in...</span>
-                                    </>
-                                ) : (
-                                    "Login"
-                                )}
+                                <span aria-hidden="true">
+                                    {showPassword ? "⚿" : "🔒︎"}
+                                </span>
                             </button>
-                        </form>
-
-                        {message.text && (
-                            <p
-                                role={message.type === "danger" ? "alert" : "status"}
-                                className={`mt-3 text-center mb-0 fw-semibold ${message.type === "danger" ? "text-danger" : "text-success"
-                                    }`}
-                            >
-                                {message.text}
-                            </p>
-                        )}
-
-                        <div className="text-center mt-4">
-                            <span className="text-dark opacity-75 small">Don’t have an account? </span>
-                            <Link to="/signup" className="text-decoration-none fw-semibold text-primary">
-                                Sign Up
-                            </Link>
                         </div>
                     </div>
+
+                    <div className="form-check mb-4 mt-3">
+                        <input
+                            className="form-check-input"
+                            type="checkbox"
+                            id="rememberMe"
+                            checked={rememberMe}
+                            onChange={(e) => setRememberMe(e.target.checked)}
+                        />
+                        <label className="form-check-label text-dark small" htmlFor="rememberMe">
+                            Remember Me
+                        </label>
+                    </div>
+
+                    <button
+                        type="submit"
+                        className="btn btn-primary w-100 py-2 fw-semibold shadow-sm"
+                        disabled={isLoading}
+                    >
+                        {isLoading ? (
+                            <>
+                                <span
+                                    className="spinner-border spinner-border-sm me-2"
+                                    role="status"
+                                    aria-hidden="true"
+                                ></span>
+                                <span>Logging in...</span>
+                            </>
+                        ) : (
+                            "Login"
+                        )}
+                    </button>
+                </form>
+
+                {message.text && (
+                    <p
+                        role={message.type === "danger" ? "alert" : "status"}
+                        className={`mt-3 text-center mb-0 small fw-semibold ${message.type === "danger" ? "text-danger" : "text-success"
+                            }`}
+                    >
+                        {message.text}
+                    </p>
+                )}
+
+                <div className="text-center mt-4">
+                    <span className="text-dark opacity-75 small">Don’t have an account? </span>
+                    <Link to="/signup" className="text-decoration-none fw-semibold text-primary small">
+                        Sign Up
+                    </Link>
                 </div>
             </div>
         </main>
