@@ -84,18 +84,29 @@ function Login() {
     };
 
     return (
-        <div className="container d-flex align-items-center justify-content-center min-vh-100">
+        <main
+            id="main-content"
+            className="container d-flex align-items-center justify-content-center min-vh-100 py-4"
+        >
             <div className="row justify-content-center w-100">
-                <div className="col-md-5 col-lg-4">
+                <div className="col-12 col-sm-10 col-md-6 col-lg-4">
                     <div className="card shadow-lg p-4 border-0 glass-panel">
-                        <h2 className="text-center mb-4 fw-bold text-dark">Login</h2>
+                        <h1 className="h2 text-center mb-4 fw-bold text-dark">Login</h1>
 
                         <form onSubmit={handleLogin}>
                             <div className="mb-3">
-                                <label className="form-label text-dark fw-semibold small">Username</label>
+                                <label
+                                    htmlFor="loginUsername"
+                                    className="form-label text-dark fw-semibold small"
+                                >
+                                    Username
+                                </label>
                                 <input
+                                    id="loginUsername"
+                                    name="username"
                                     type="text"
-                                    className="form-control form-control-lg fs-6 shadow-none"
+                                    autoComplete="username"
+                                    className="form-control form-control-lg fs-6"
                                     value={username}
                                     maxLength={20}
                                     onChange={(e) => setUsername(e.target.value)}
@@ -104,11 +115,19 @@ function Login() {
                             </div>
 
                             <div className="mb-2">
-                                <label className="form-label text-dark fw-semibold small">Password</label>
+                                <label
+                                    htmlFor="loginPassword"
+                                    className="form-label text-dark fw-semibold small"
+                                >
+                                    Password
+                                </label>
                                 <div className="input-group">
                                     <input
+                                        id="loginPassword"
+                                        name="password"
                                         type={showPassword ? "text" : "password"}
-                                        className="form-control form-control-lg fs-6 shadow-none border-end-0"
+                                        autoComplete="current-password"
+                                        className="form-control form-control-lg fs-6 border-end-0"
                                         value={password}
                                         maxLength={50}
                                         onChange={(e) => setPassword(e.target.value)}
@@ -118,8 +137,12 @@ function Login() {
                                         type="button"
                                         className="btn btn-outline-secondary bg-white border-start-0"
                                         onClick={() => setShowPassword(!showPassword)}
+                                        aria-label={showPassword ? "Hide password" : "Show password"}
+                                        aria-pressed={showPassword}
                                     >
-                                        {showPassword ? "⚿" : "🔒︎"}
+                                        <span aria-hidden="true">
+                                            {showPassword ? "⚿" : "🔒︎"}
+                                        </span>
                                     </button>
                                 </div>
                             </div>
@@ -143,7 +166,14 @@ function Login() {
                                 disabled={isLoading}
                             >
                                 {isLoading ? (
-                                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    <>
+                                        <span
+                                            className="spinner-border spinner-border-sm me-2"
+                                            role="status"
+                                            aria-hidden="true"
+                                        ></span>
+                                        <span>Logging in...</span>
+                                    </>
                                 ) : (
                                     "Login"
                                 )}
@@ -152,6 +182,7 @@ function Login() {
 
                         {message.text && (
                             <p
+                                role={message.type === "danger" ? "alert" : "status"}
                                 className={`mt-3 text-center mb-0 fw-semibold ${message.type === "danger" ? "text-danger" : "text-success"
                                     }`}
                             >
@@ -168,7 +199,7 @@ function Login() {
                     </div>
                 </div>
             </div>
-        </div>
+        </main>
     );
 }
 

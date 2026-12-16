@@ -1,9 +1,9 @@
-﻿import React, { useEffect, useState, useCallback } from "react";
+﻿import React, { useEffect, useState, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Navbar from "../Navbar";
-import DetailsBook from "./DetailsBook";
 import LoadingSpinner from "../components/LoadingSpinner";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 function Books() {
@@ -13,8 +13,6 @@ function Books() {
     const [borrowMessage, setBorrowMessage] = useState("");
     const [borrowingId, setBorrowingId] = useState(null);
     const [viewMode, setViewMode] = useState("grid");
-    const [selectedBook, setSelectedBook] = useState(null);
-    const [showDetailsModal, setShowDetailsModal] = useState(false);
 
     const [borrowersModal, setBorrowersModal] = useState({
         show: false,
@@ -23,6 +21,15 @@ function Books() {
         list: [],
         error: ""
     });
+
+    const borrowersModalRef = useRef(null);
+
+    const closeBorrowersModal = useCallback(() => {
+        setBorrowersModal(prev => ({ ...prev, show: false }));
+    }, []);
+
+    // Traps focus inside the Borrowers modal, closes on Escape, and restores focus to the trigger button (Test 4)
+    useFocusTrap(borrowersModal.show, closeBorrowersModal, borrowersModalRef);
 
     const [filters, setFilters] = useState({
         status: "All",
@@ -72,9 +79,25 @@ function Books() {
         navigate(`/books/details/${bookId}`);
     };
 
-    const handleCloseDetails = () => {
-        setSelectedBook(null);
-        setShowDetailsModal(false);
+    const handleCardClick = (e, book) => {
+        // Ignore clicks on inner buttons or links
+        if (e.target.closest("button, a")) return;
+
+        // Allow selecting and copying book titles with the mouse without opening details (Test 6)
+        const selectedText = window.getSelection()?.toString().trim();
+        if (selectedText) return;
+
+        handleOpenDetails(book);
+    };
+
+    const handleCardKeyDown = (e, book) => {
+        // Only handle Enter/Space when the card itself has focus
+        if (e.target !== e.currentTarget) return;
+
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpenDetails(book);
+        }
     };
 
     const handleViewBorrowers = async (book) => {
@@ -173,79 +196,162 @@ function Books() {
         <div className="p-0 min-vh-100">
             <Navbar activePage="books" />
 
-            <div className="container-fluid py-4 px-4">
+            <main id="main-content" className="container-fluid py-4 px-3 px-md-4">
                 <div className="row g-4 align-items-start">
-                    <div className="col-md-3 col-lg-2">
-                        <div className="p-4 glass-panel filter-sidebar border-0 shadow">
-                            <h5 className="fw-bold mb-3">Book Filters</h5>
+                    {/* Screen-reader labelled Filter Sidebar (Test 5) */}
+                    <div className="col-12 col-md-3 col-lg-2">
+                        <aside
+                            aria-label="Book filters"
+                            className="p-3 p-md-4 glass-panel filter-sidebar border-0 shadow"
+                        >
+                            <h2 className="h5 fw-bold mb-3">Book Filters</h2>
                             <div className="mb-3">
-                                <label className="form-label small fw-bold">STATUS</label>
-                                <select className="form-select shadow-none" value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}>
-                                    <option>All</option>
-                                    <option>Available</option>
-                                    <option>Borrowed</option>
+                                <label htmlFor="filter-status" className="form-label small fw-bold">
+                                    STATUS
+                                </label>
+                                <select
+                                    id="filter-status"
+                                    className="form-select"
+                                    value={filters.status}
+                                    onChange={e => setFilters({ ...filters, status: e.target.value })}
+                                >
+                                    <option value="All">All</option>
+                                    <option value="Available">Available</option>
+                                    <option value="Borrowed">Borrowed</option>
                                 </select>
                             </div>
                             <div className="mb-3">
-                                <label className="form-label small fw-bold">TYPE</label>
-                                <select className="form-select shadow-none" value={filters.type} onChange={e => setFilters({ ...filters, type: e.target.value })}>
-                                    <option>All</option>
-                                    <option>Physical Book</option>
-                                    <option>eBook</option>
-                                    <option>Journal</option>
+                                <label htmlFor="filter-type" className="form-label small fw-bold">
+                                    TYPE
+                                </label>
+                                <select
+                                    id="filter-type"
+                                    className="form-select"
+                                    value={filters.type}
+                                    onChange={e => setFilters({ ...filters, type: e.target.value })}
+                                >
+                                    <option value="All">All</option>
+                                    <option value="Physical Book">Physical Book</option>
+                                    <option value="eBook">eBook</option>
+                                    <option value="Journal">Journal</option>
                                 </select>
                             </div>
                             <div className="mb-3">
-                                <label className="form-label small fw-bold">AUTHOR</label>
-                                <input type="text" className="form-control shadow-none" placeholder="Filter by Author" value={filters.author} onChange={e => setFilters({ ...filters, author: e.target.value })} />
+                                <label htmlFor="filter-author" className="form-label small fw-bold">
+                                    AUTHOR
+                                </label>
+                                <input
+                                    id="filter-author"
+                                    type="text"
+                                    className="form-control"
+                                    placeholder="Filter by Author"
+                                    value={filters.author}
+                                    onChange={e => setFilters({ ...filters, author: e.target.value })}
+                                />
                             </div>
                             <div className="mb-3">
-                                <label className="form-label small fw-bold">SORT ORDER</label>
-                                <select className="form-select shadow-none" value={filters.az} onChange={e => setFilters({ ...filters, az: e.target.value })}>
-                                    <option>None</option>
-                                    <option>Title (A–Z)</option>
-                                    <option>Title (Z–A)</option>
-                                    <option>Author (A–Z)</option>
-                                    <option>Author (Z–A)</option>
+                                <label htmlFor="filter-sort" className="form-label small fw-bold">
+                                    SORT ORDER
+                                </label>
+                                <select
+                                    id="filter-sort"
+                                    className="form-select"
+                                    value={filters.az}
+                                    onChange={e => setFilters({ ...filters, az: e.target.value })}
+                                >
+                                    <option value="None">None</option>
+                                    <option value="Title (A–Z)">Title (A–Z)</option>
+                                    <option value="Title (Z–A)">Title (Z–A)</option>
+                                    <option value="Author (A–Z)">Author (A–Z)</option>
+                                    <option value="Author (Z–A)">Author (Z–A)</option>
                                 </select>
                             </div>
-                            <button className="btn btn-primary w-100 mt-2" onClick={() => setFilters({ status: "All", author: "", copies: "All", search: "", az: "None", type: "All" })}>
+                            <button
+                                type="button"
+                                className="btn btn-primary w-100 mt-2"
+                                onClick={() =>
+                                    setFilters({
+                                        status: "All",
+                                        author: "",
+                                        copies: "All",
+                                        search: "",
+                                        az: "None",
+                                        type: "All"
+                                    })
+                                }
+                            >
                                 Reset Filters
                             </button>
-                        </div>
+                        </aside>
                     </div>
 
-                    <div className="col-md-9 col-lg-10 d-flex flex-column">
+                    <div className="col-12 col-md-9 col-lg-10 d-flex flex-column">
                         <div className="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
-                            <div className="d-flex align-items-center flex-grow-1 gap-3">
-                                <div style={{ minWidth: "220px" }}>
-                                    <h5 className="fw-bold mb-0 text-nowrap text-white">
+                            <div className="d-flex align-items-center flex-wrap flex-grow-1 gap-3">
+                                <div>
+                                    <h1 className="h5 fw-bold mb-0 text-white">
                                         Books <span className="text-white-50 fw-normal">({filteredBooks.length} total)</span>
-                                    </h5>
+                                    </h1>
                                 </div>
-                                <div className="input-group" style={{ maxWidth: "400px" }}>
-                                    <input type="text" className="form-control shadow-none bg-white text-dark border-0" placeholder="Search title or author..." value={filters.search} onChange={e => setFilters({ ...filters, search: e.target.value })} />
+                                <div className="input-group flex-grow-1" style={{ maxWidth: "400px" }}>
+                                    <label htmlFor="books-search-input" className="visually-hidden">
+                                        Search books by title or author
+                                    </label>
+                                    <input
+                                        id="books-search-input"
+                                        type="search"
+                                        className="form-control bg-white text-dark border-0"
+                                        placeholder="Search title or author..."
+                                        value={filters.search}
+                                        onChange={e => setFilters({ ...filters, search: e.target.value })}
+                                    />
                                 </div>
                             </div>
 
-                            <div className="d-flex align-items-center gap-2">
-                                {isPrivilegedUser && <Link to="/add-book" className="btn btn-success fw-semibold text-nowrap ms-2"> Add Book </Link>}
+                            <div className="d-flex align-items-center flex-wrap gap-2">
+                                {isPrivilegedUser && (
+                                    <Link to="/add-book" className="btn btn-success fw-semibold text-nowrap">
+                                        Add Book
+                                    </Link>
+                                )}
 
-                                <div className="btn-group" role="group">
-                                    <button className={`btn ${viewMode === "grid" ? "btn-light" : "btn-outline-light"}`} onClick={() => setViewMode("grid")} title="Grid View">
-                                        <span>&#9632;</span>
+                                <div className="btn-group" role="group" aria-label="Book layout view">
+                                    <button
+                                        type="button"
+                                        className={`btn ${viewMode === "grid" ? "btn-light" : "btn-outline-light"}`}
+                                        onClick={() => setViewMode("grid")}
+                                        title="Grid View"
+                                        aria-label="Grid view"
+                                        aria-pressed={viewMode === "grid"}
+                                    >
+                                        <span aria-hidden="true">&#9632;</span>
                                     </button>
-                                    <button className={`btn ${viewMode === "list" ? "btn-light" : "btn-outline-light"}`} onClick={() => setViewMode("list")} title="List View">
-                                        <span>&#9776;</span>
+                                    <button
+                                        type="button"
+                                        className={`btn ${viewMode === "list" ? "btn-light" : "btn-outline-light"}`}
+                                        onClick={() => setViewMode("list")}
+                                        title="List View"
+                                        aria-label="List view"
+                                        aria-pressed={viewMode === "list"}
+                                    >
+                                        <span aria-hidden="true">&#9776;</span>
                                     </button>
                                 </div>
                             </div>
                         </div>
 
                         {borrowMessage && (
-                            <div className={`alert ${borrowMessage.includes("successfully") ? "alert-success" : "alert-danger"} alert-dismissible fade show`} role="alert">
+                            <div
+                                className={`alert ${borrowMessage.includes("successfully") ? "alert-success" : "alert-danger"} alert-dismissible fade show`}
+                                role="alert"
+                            >
                                 {borrowMessage}
-                                <button type="button" className="btn-close" onClick={() => setBorrowMessage("")}></button>
+                                <button
+                                    type="button"
+                                    className="btn-close"
+                                    aria-label="Dismiss notification"
+                                    onClick={() => setBorrowMessage("")}
+                                ></button>
                             </div>
                         )}
 
@@ -272,10 +378,13 @@ function Books() {
                                                     </p>
                                                 </div>
 
-                                                <div className="d-flex justify-content-between align-items-center mt-auto pt-3 border-top flex-nowrap gap-2 placeholder-glow" style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}>
+                                                <div
+                                                    className="d-flex justify-content-between align-items-center mt-auto pt-3 border-top flex-wrap gap-2 placeholder-glow"
+                                                    style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}
+                                                >
                                                     <span className="placeholder col-3 rounded" style={{ height: "20px" }}></span>
 
-                                                    <div className="d-flex align-items-center gap-1 flex-nowrap">
+                                                    <div className="d-flex align-items-center gap-1 flex-wrap">
                                                         <span className="placeholder rounded" style={{ width: "65px", height: "31px" }}></span>
                                                         <span className="placeholder rounded" style={{ width: "65px", height: "31px" }}></span>
                                                     </div>
@@ -305,12 +414,16 @@ function Books() {
                                     return (
                                         <div className="col-12 col-md-6 col-xl-4 d-flex" key={bookId}>
                                             <div
+                                                role="button"
+                                                tabIndex={0}
+                                                aria-label={`View details for ${title} by ${author}`}
                                                 className="card h-100 w-100 border-0 shadow-sm p-3 position-relative glass-panel d-flex flex-column justify-content-between"
-                                                style={{ borderRadius: "16px", cursor: "pointer" }}
-                                                onClick={() => handleOpenDetails(book)}
+                                                style={{ borderRadius: "16px", cursor: "pointer", userSelect: "text" }}
+                                                onClick={(e) => handleCardClick(e, book)}
+                                                onKeyDown={(e) => handleCardKeyDown(e, book)}
                                             >
                                                 <div>
-                                                    <div className="d-flex justify-content-between align-items-start mb-2">
+                                                    <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
                                                         <span className={`badge ${bookType === "eBook" ? "bg-info" : bookType === "Journal" ? "bg-danger" : "bg-primary"}`}>
                                                             {bookType}
                                                         </span>
@@ -318,16 +431,30 @@ function Books() {
                                                             {isBookAvailable ? "Available" : "Borrowed"}
                                                         </span>
                                                     </div>
-                                                    <h5 className="fw-bold text-dark mt-2 mb-1 text-truncate" title={title}>{title}</h5>
-                                                    <p className="opacity-75 small mb-3 text-truncate">by {author}</p>
+                                                    <h2
+                                                        className="h5 fw-bold text-dark mt-2 mb-1 text-truncate"
+                                                        style={{ userSelect: "text" }}
+                                                        title={title}
+                                                    >
+                                                        {title}
+                                                    </h2>
+                                                    <p
+                                                        className="opacity-75 small mb-3 text-truncate"
+                                                        style={{ userSelect: "text" }}
+                                                    >
+                                                        by {author}
+                                                    </p>
                                                 </div>
 
-                                                <div className="d-flex justify-content-between align-items-center mt-auto pt-3 border-top flex-nowrap gap-2" style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}>
-                                                    <span className="fw-semibold small opacity-75 text-nowrap">
+                                                <div
+                                                    className="d-flex justify-content-between align-items-center mt-auto pt-3 border-top flex-wrap gap-2"
+                                                    style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}
+                                                >
+                                                    <span className="fw-semibold small opacity-75">
                                                         {copyCount} {copyCount === 1 ? "copy" : "copies"} left
                                                     </span>
 
-                                                    <div className="d-flex align-items-center gap-1 flex-nowrap">
+                                                    <div className="d-flex align-items-center flex-wrap gap-1">
                                                         <Link
                                                             to={`/books/details/${bookId}`}
                                                             className="btn btn-outline-primary btn-sm px-2 bg-white text-nowrap"
@@ -338,6 +465,7 @@ function Books() {
                                                         </Link>
 
                                                         <button
+                                                            type="button"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 handleBorrow(bookId);
@@ -350,19 +478,37 @@ function Books() {
                                                         </button>
 
                                                         {isPrivilegedUser && (
-                                                            <div className="d-flex gap-1 flex-nowrap">
+                                                            <div className="d-flex gap-1 flex-wrap">
                                                                 <button
+                                                                    type="button"
                                                                     className="btn btn-info btn-sm text-white"
-                                                                    title="View Active Borrowers"
+                                                                    title={`View active borrowers for ${title}`}
+                                                                    aria-label={`View active borrowers for ${title}`}
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
                                                                         handleViewBorrowers(book);
                                                                     }}
                                                                 >
-                                                                    👥
+                                                                    <span aria-hidden="true">👥</span>
                                                                 </button>
-                                                                <Link to={`/books/update/${bookId}`} className="btn btn-warning btn-sm" onClick={e => e.stopPropagation()}>✎</Link>
-                                                                <Link to={`/books/delete/${bookId}`} className="btn btn-danger btn-sm" onClick={e => e.stopPropagation()}>🗑</Link>
+                                                                <Link
+                                                                    to={`/books/update/${bookId}`}
+                                                                    className="btn btn-warning btn-sm"
+                                                                    title={`Edit ${title}`}
+                                                                    aria-label={`Edit ${title}`}
+                                                                    onClick={e => e.stopPropagation()}
+                                                                >
+                                                                    <span aria-hidden="true">✎</span>
+                                                                </Link>
+                                                                <Link
+                                                                    to={`/books/delete/${bookId}`}
+                                                                    className="btn btn-danger btn-sm"
+                                                                    title={`Delete ${title}`}
+                                                                    aria-label={`Delete ${title}`}
+                                                                    onClick={e => e.stopPropagation()}
+                                                                >
+                                                                    <span aria-hidden="true">🗑</span>
+                                                                </Link>
                                                             </div>
                                                         )}
                                                     </div>
@@ -375,18 +521,18 @@ function Books() {
                             </div>
                         ) : (
                             <div className="card border-0 shadow glass-panel" style={{ borderRadius: "16px" }}>
-                                <div className="card-body p-4">
+                                <div className="card-body p-3 p-md-4">
                                     <div className="table-responsive">
                                         <table className="table table-hover align-middle mb-0">
                                             <thead>
                                                 <tr className="small fw-bold">
-                                                    <th>ID</th>
-                                                    <th>TITLE</th>
-                                                    <th>AUTHOR</th>
-                                                    <th>TYPE</th>
-                                                    <th>COPIES</th>
-                                                    <th>STATUS</th>
-                                                    <th>ACTIONS</th>
+                                                    <th scope="col">ID</th>
+                                                    <th scope="col">TITLE</th>
+                                                    <th scope="col">AUTHOR</th>
+                                                    <th scope="col">TYPE</th>
+                                                    <th scope="col">COPIES</th>
+                                                    <th scope="col">STATUS</th>
+                                                    <th scope="col">ACTIONS</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -412,7 +558,7 @@ function Books() {
                                                                 </span>
                                                             </td>
                                                             <td>
-                                                                <div className="d-flex align-items-center gap-1">
+                                                                <div className="d-flex align-items-center flex-wrap gap-1">
                                                                     <Link
                                                                         to={`/books/details/${bookId}`}
                                                                         className="btn btn-outline-primary btn-sm px-3 bg-white"
@@ -422,6 +568,7 @@ function Books() {
                                                                     </Link>
 
                                                                     <button
+                                                                        type="button"
                                                                         onClick={() => handleBorrow(bookId)}
                                                                         disabled={borrowingId === bookId || !isBookAvailable}
                                                                         className="btn btn-primary btn-sm"
@@ -431,13 +578,27 @@ function Books() {
                                                                     {isPrivilegedUser && (
                                                                         <>
                                                                             <button
+                                                                                type="button"
                                                                                 className="btn btn-info btn-sm text-white"
+                                                                                aria-label={`View active borrowers for ${title}`}
                                                                                 onClick={() => handleViewBorrowers(book)}
                                                                             >
                                                                                 Borrowers
                                                                             </button>
-                                                                            <Link to={`/books/update/${bookId}`} className="btn btn-warning btn-sm">Update</Link>
-                                                                            <Link to={`/books/delete/${bookId}`} className="btn btn-danger btn-sm">Delete</Link>
+                                                                            <Link
+                                                                                to={`/books/update/${bookId}`}
+                                                                                className="btn btn-warning btn-sm"
+                                                                                aria-label={`Edit ${title}`}
+                                                                            >
+                                                                                Update
+                                                                            </Link>
+                                                                            <Link
+                                                                                to={`/books/delete/${bookId}`}
+                                                                                className="btn btn-danger btn-sm"
+                                                                                aria-label={`Delete ${title}`}
+                                                                            >
+                                                                                Delete
+                                                                            </Link>
                                                                         </>
                                                                     )}
                                                                 </div>
@@ -457,24 +618,28 @@ function Books() {
 
                         {!isLoading && totalPages > 1 && (
                             <div className="d-flex justify-content-center mt-4 mb-2">
-                                <nav>
+                                <nav aria-label="Books pagination">
                                     <ul className="pagination shadow-sm mb-0">
                                         <li className={`page-item ${currentPage === 1 ? "disabled" : ""}`}>
                                             <button
+                                                type="button"
                                                 className="page-link bg-white text-dark border-0 shadow-sm"
+                                                aria-label="Previous page"
                                                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                                             >
                                                 Previous
                                             </button>
                                         </li>
                                         <li className="page-item disabled">
-                                            <span className="page-link text-dark bg-white fw-semibold px-4 border-0 shadow-sm">
+                                            <span className="page-link text-dark bg-white fw-semibold px-3 px-sm-4 border-0 shadow-sm">
                                                 Page {currentPage} of {totalPages}
                                             </span>
                                         </li>
                                         <li className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}>
                                             <button
+                                                type="button"
                                                 className="page-link bg-white text-dark border-0 shadow-sm"
+                                                aria-label="Next page"
                                                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                                             >
                                                 Next
@@ -486,51 +651,74 @@ function Books() {
                         )}
                     </div>
                 </div>
-            </div>
+            </main>
 
+            {/* Focus-trapped Borrowers Modal (Tests 1, 4 & 5) */}
             {borrowersModal.show && (
                 <div
                     className="modal fade show d-block"
-                    tabIndex="-1"
                     style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-                    onClick={() => setBorrowersModal(prev => ({ ...prev, show: false }))}
+                    onClick={closeBorrowersModal}
                 >
-                    <div className="modal-dialog modal-dialog-centered" onClick={e => e.stopPropagation()}>
-                        <div className="modal-content border-0 shadow rounded-4">
+                    <div
+                        className="modal-dialog modal-dialog-centered modal-dialog-scrollable"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <div
+                            ref={borrowersModalRef}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="borrowers-modal-title"
+                            tabIndex={-1}
+                            className="modal-content border-0 shadow rounded-4"
+                        >
                             <div className="modal-header">
-                                <h5 className="modal-title fw-bold">
+                                <h2 id="borrowers-modal-title" className="modal-title h5 fw-bold">
                                     Active Borrowers — {borrowersModal.bookTitle}
-                                </h5>
+                                </h2>
                                 <button
                                     type="button"
                                     className="btn-close"
-                                    onClick={() => setBorrowersModal(prev => ({ ...prev, show: false }))}
+                                    aria-label="Close borrowers modal"
+                                    onClick={closeBorrowersModal}
                                 ></button>
                             </div>
                             <div className="modal-body">
                                 {borrowersModal.loading ? (
-                                    <p className="text-muted mb-0">Loading borrowers...</p>
+                                    <p role="status" className="text-muted mb-0">
+                                        Loading borrowers...
+                                    </p>
                                 ) : borrowersModal.error ? (
-                                    <div className="alert alert-danger mb-0">{borrowersModal.error}</div>
+                                    <div role="alert" className="alert alert-danger mb-0">
+                                        {borrowersModal.error}
+                                    </div>
                                 ) : borrowersModal.list.length === 0 ? (
-                                    <p className="text-muted mb-0">No active borrowers for this book.</p>
+                                    <p className="text-muted mb-0">
+                                        No active borrowers for this book.
+                                    </p>
                                 ) : (
                                     <div className="table-responsive">
                                         <table className="table table-sm align-middle mb-0">
                                             <thead>
                                                 <tr className="small text-muted">
-                                                    <th>Username</th>
-                                                    <th>Borrowed</th>
-                                                    <th>Due Date</th>
-                                                    <th>Status</th>
+                                                    <th scope="col">Username</th>
+                                                    <th scope="col">Borrowed</th>
+                                                    <th scope="col">Due Date</th>
+                                                    <th scope="col">Status</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {borrowersModal.list.map(b => (
                                                     <tr key={b.borrowingLogId || b.BorrowingLogId}>
-                                                        <td className="fw-semibold">{b.username || b.Username}</td>
-                                                        <td>{new Date(b.borrowDate || b.BorrowDate).toLocaleDateString()}</td>
-                                                        <td>{new Date(b.dueDate || b.DueDate).toLocaleDateString()}</td>
+                                                        <td className="fw-semibold">
+                                                            {b.username || b.Username}
+                                                        </td>
+                                                        <td>
+                                                            {new Date(b.borrowDate || b.BorrowDate).toLocaleDateString()}
+                                                        </td>
+                                                        <td>
+                                                            {new Date(b.dueDate || b.DueDate).toLocaleDateString()}
+                                                        </td>
                                                         <td>
                                                             {(b.isOverdue || b.IsOverdue) ? (
                                                                 <span className="badge bg-danger">Overdue</span>
@@ -549,7 +737,7 @@ function Books() {
                                 <button
                                     type="button"
                                     className="btn btn-secondary"
-                                    onClick={() => setBorrowersModal(prev => ({ ...prev, show: false }))}
+                                    onClick={closeBorrowersModal}
                                 >
                                     Close
                                 </button>

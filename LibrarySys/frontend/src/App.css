@@ -171,4 +171,27 @@
             border-top: 1px solid rgba(255, 255, 255, 0.15);
         }
 }
+
+/* Keep focus rings visible inside the navbar and prevent horizontal overflow on narrow phones */
+.curved-navbar {
+    max-width: 100%;
+    overflow: visible !important;
+}
+
+@media (max-width: 575.98px) {
+    .theme-midnight .glass-panel {
+        padding: 1rem !important;
+        border-radius: 12px !important;
+    }
+}
+
+/* Respect OS reduced-motion setting for the sliding wave background */
+@media (prefers-reduced-motion: reduce) {
+    .layout-auth::before,
+    .layout-logs::before,
+    .layout-users::before,
+    .layout-default::before {
+        animation: none !important;
+    }
+}
  

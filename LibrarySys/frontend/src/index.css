@@ -1,19 +1,9 @@
-/* Disable blinking cursor on non-editable elements globally */
-*:not(input):not(textarea):not([contenteditable="true"]) {
-    caret-color: transparent !important;
-    user-select: none; /* Prevents unwanted text highlight on click */
-}
-
-/* Ensure buttons and links never show an ugly focus outline/caret */
-button, a, .btn, .card, table {
-    caret-color: transparent !important;
-    outline: none !important;
-}
-
-/* Restore normal text input functionality so typing still works properly */
-input, textarea, [contenteditable="true"] {
-    caret-color: auto !important;
-    user-select: text !important;
+/* Prevent horizontal page overflow on phone viewports (Test 1) */
+html,
+body,
+#root {
+    max-width: 100%;
+    overflow-x: hidden;
 }
 
 body {
@@ -21,8 +11,64 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    user-select: text; /* Allow selecting & copying text like book titles (Test 6) */
 }
 
 code {
     font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+/* Keep blinking text caret off non-editable elements without blocking text copy */
+*:not(input):not(textarea):not([contenteditable="true"]) {
+    caret-color: transparent;
+}
+
+/* Prevent accidental text highlighting on buttons only */
+button,
+.btn {
+    user-select: none;
+}
+
+/* Restore normal text caret on inputs */
+input,
+textarea,
+[contenteditable="true"] {
+    caret-color: auto !important;
+    user-select: text !important;
+}
+
+    /* Visible high-contrast focus ring for keyboard navigation (Test 2) */
+    a:focus-visible,
+    button:focus-visible,
+    .btn:focus-visible,
+    input:focus-visible,
+    .form-control:focus-visible,
+    .form-select:focus-visible,
+    .form-check-input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [role="button"]:focus-visible,
+    [tabindex]:focus-visible {
+        outline: 3px solid #0d6efd !important;
+        outline-offset: 2px !important;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25) !important;
+    }
+
+/* Prevent Bootstrap input-group borders from clipping the focus ring */
+.input-group .form-control:focus-visible,
+.input-group .btn:focus-visible {
+    position: relative;
+    z-index: 3;
+}
+
+/* Hide focus ring on mouse clicks while keeping keyboard focus intact */
+:focus:not(:focus-visible) {
+    outline: none !important;
+}
+
+/* Responsive horizontal scroll wrapper for wide tables */
+.table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }

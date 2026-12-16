@@ -1,10 +1,12 @@
-﻿import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+﻿import React, { useState, useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 function Navbar({ activePage }) {
     const navigate = useNavigate();
+    const location = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
+    const toggleBtnRef = useRef(null);
 
     const getStoredDisplayName = () =>
         (
@@ -37,6 +39,26 @@ function Navbar({ activePage }) {
         };
     }, []);
 
+    // Close mobile menu when navigating to another page
+    useEffect(() => {
+        setMenuOpen(false);
+    }, [location.pathname]);
+
+    // Close mobile menu with Escape and return focus to hamburger button
+    useEffect(() => {
+        if (!menuOpen) return;
+
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") {
+                setMenuOpen(false);
+                toggleBtnRef.current?.focus();
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [menuOpen]);
+
     const closeMenu = () => setMenuOpen(false);
 
     const handleLogout = () => {
@@ -47,14 +69,16 @@ function Navbar({ activePage }) {
     };
 
     return (
-        <nav className={`curved-navbar d-flex align-items-center ${menuOpen ? "menu-open" : ""}`}>
+        <nav
+            aria-label="Main navigation"
+            className={`curved-navbar d-flex align-items-center ${menuOpen ? "menu-open" : ""}`}
+        >
             {/* Brand Logo */}
             <div className="navbar-brand-container ps-3 ps-lg-4">
                 <Link
                     className="text-white fw-bold fs-4 text-decoration-none"
                     to={token ? "/dashboard" : "/login"}
                     onClick={closeMenu}
-                    style={{ caretColor: "transparent", userSelect: "none", outline: "none" }}
                 >
                     LibrarySys
                 </Link>
@@ -62,42 +86,78 @@ function Navbar({ activePage }) {
 
             {/* Mobile Hamburger Button */}
             <button
+                ref={toggleBtnRef}
                 type="button"
                 className="btn btn-outline-light d-lg-none ms-auto me-3 navbar-mobile-toggle"
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-expanded={menuOpen}
-                aria-label="Toggle navigation"
+                aria-controls="primary-navigation"
+                aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             >
                 {menuOpen ? (
-                    <span className="fw-bold fs-5 lh-1">&times;</span>
+                    <span className="fw-bold fs-5 lh-1" aria-hidden="true">&times;</span>
                 ) : (
-                    <span className="fw-bold fs-5 lh-1">&#9776;</span>
+                    <span className="fw-bold fs-5 lh-1" aria-hidden="true">&#9776;</span>
                 )}
             </button>
 
-            <ul className="nav-links mx-lg-auto">
+            <ul id="primary-navigation" className="nav-links mx-lg-auto">
                 <li className={activePage === "dashboard" ? "active" : ""}>
-                    <Link to="/dashboard" onClick={closeMenu}>Dashboard</Link>
+                    <Link
+                        to="/dashboard"
+                        onClick={closeMenu}
+                        aria-current={activePage === "dashboard" ? "page" : undefined}
+                    >
+                        Dashboard
+                    </Link>
                 </li>
                 <li className={activePage === "books" ? "active" : ""}>
-                    <Link to="/books" onClick={closeMenu}>Books</Link>
+                    <Link
+                        to="/books"
+                        onClick={closeMenu}
+                        aria-current={activePage === "books" ? "page" : undefined}
+                    >
+                        Books
+                    </Link>
                 </li>
 
                 {!isPrivilegedUser && (
                     <li className={activePage === "my-books" ? "active" : ""}>
-                        <Link to="/my-books" onClick={closeMenu}>My Books</Link>
+                        <Link
+                            to="/my-books"
+                            onClick={closeMenu}
+                            aria-current={activePage === "my-books" ? "page" : undefined}
+                        >
+                            My Books
+                        </Link>
                     </li>
                 )}
 
                 {isPrivilegedUser && (
                     <li className={activePage === "users" ? "active" : ""}>
-                        <Link to="/users" onClick={closeMenu}>Users</Link>
+                        <Link
+                            to="/users"
+                            onClick={closeMenu}
+                            aria-current={activePage === "users" ? "page" : undefined}
+                        >
+                            Users
+                        </Link>
                     </li>
                 )}
 
                 {isPrivilegedUser && (
                     <li className={activePage === "borrowing-log" || activePage === "logs" ? "active" : ""}>
-                        <Link to="/borrowing-log" onClick={closeMenu}>Logs</Link>
+                        <Link
+                            to="/borrowing-log"
+                            onClick={closeMenu}
+                            aria-current={
+                                activePage === "borrowing-log" || activePage === "logs"
+                                    ? "page"
+                                    : undefined
+                            }
+                        >
+                            Logs
+                        </Link>
                     </li>
                 )}
             </ul>
@@ -109,10 +169,12 @@ function Navbar({ activePage }) {
                             to="/settings"
                             onClick={closeMenu}
                             title={displayName}
-                            aria-label="Account Settings"
+                            aria-label={`Account Settings (${displayName})`}
+                            aria-current={activePage === "settings" ? "page" : undefined}
                             className="d-flex align-items-center gap-2 order-1 order-lg-2 text-decoration-none"
                         >
                             <div
+                                aria-hidden="true"
                                 className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0"
                                 style={{
                                     width: "40px",
@@ -130,6 +192,7 @@ function Navbar({ activePage }) {
                         </Link>
 
                         <button
+                            type="button"
                             onClick={handleLogout}
                             className="btn btn-danger fw-semibold px-4 shadow-sm order-2 order-lg-1"
                         >
