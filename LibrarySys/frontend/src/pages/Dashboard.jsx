@@ -14,8 +14,17 @@ function Dashboard() {
     const [returnMessage, setReturnMessage] = useState({ text: "", type: "" });
     const [processingId, setProcessingId] = useState(null);
     const [allBooks, setAllBooks] = useState([]);
+    const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-    const [inventory, setInventory] = useState({ physical: 0, ebook: 0, journal: 0 });
+    const [inventory, setInventory] = useState({
+        total: 0,
+        physical: 0,
+        ebook: 0,
+        journal: 0,
+        physicalCount: 0,
+        ebookCount: 0,
+        journalCount: 0
+    });
     const [borrowData, setBorrowData] = useState({ activeBorrows: 0, maxLimit: 5 });
 
     const [currentPage, setCurrentPage] = useState(1);
@@ -25,8 +34,34 @@ function Dashboard() {
     const roleString = (localStorage.getItem("role") || sessionStorage.getItem("role"))?.toUpperCase() || "";
     const isPrivilegedUser = roleString.includes("LIBRARIAN") || roleString.includes("ADMIN") || currentUsername.toUpperCase() === "HMIR";
 
-    const fetchDashboardData = useCallback(async () => {
-        setIsLoading(true);
+    const getLogStatusInfo = useCallback((log) => {
+        const borrowDate = log.borrowDate || log.BorrowDate;
+        const dueDate = log.dueDate || log.DueDate;
+        const returnDate = log.returnDate || log.ReturnDate;
+        const apiOverdue = Boolean(log.isOverdue ?? log.IsOverdue ?? false);
+
+        const isReturned = Boolean(returnDate && !String(returnDate).startsWith("0001"));
+
+        let dueDateObj = null;
+        if (dueDate && !String(dueDate).startsWith("0001")) {
+            dueDateObj = new Date(dueDate);
+        } else if (borrowDate) {
+            dueDateObj = new Date(borrowDate);
+            dueDateObj.setDate(dueDateObj.getDate() + 14);
+        }
+
+        const today = new Date().setHours(0, 0, 0, 0);
+        const dueTime = dueDateObj ? new Date(dueDateObj).setHours(0, 0, 0, 0) : null;
+        const isCurrentlyOverdue = Boolean(!isReturned && (apiOverdue || (dueTime !== null && today > dueTime)));
+
+        const daysUntilDue = dueTime !== null ? Math.ceil((dueTime - today) / (1000 * 60 * 60 * 24)) : null;
+        const isDueSoon = Boolean(!isReturned && !isCurrentlyOverdue && daysUntilDue !== null && daysUntilDue <= 3 && daysUntilDue >= 0);
+
+        return { dueDateObj, isReturned, isCurrentlyOverdue, isDueSoon, apiOverdue };
+    }, []);
+
+    const fetchDashboardData = useCallback(async (silent = false) => {
+        if (!silent) setIsLoading(true);
         const token = (localStorage.getItem("token") || sessionStorage.getItem("token"))?.trim();
         if (!token) {
             navigate("/login");
@@ -43,27 +78,37 @@ function Dashboard() {
             books = Array.isArray(booksRes.data) ? booksRes.data : (booksRes.data?.$values || booksRes.data?.books || booksRes.data?.data || []);
             setAllBooks(books);
 
-            let pCount = 0; let eCount = 0; let jCount = 0;
+            let pCount = 0;
+            let eCount = 0;
+            let jCount = 0;
             books.forEach(b => {
-                const bType = b.type || b.Type || "Physical Book";
-                if (bType === "eBook") eCount++;
-                else if (bType === "Journal") jCount++;
+                const bType = String(b.type || b.Type || "Physical Book").trim().toLowerCase();
+                if (bType === "ebook" || bType === "e-book") eCount++;
+                else if (bType === "journal") jCount++;
                 else pCount++;
             });
 
-            const total = books.length || 1;
+            const total = books.length;
             setInventory({
-                physical: Math.round((pCount / total) * 100),
-                ebook: Math.round((eCount / total) * 100),
-                journal: Math.round((jCount / total) * 100)
+                total,
+                physical: total > 0 ? Math.round((pCount / total) * 100) : 0,
+                ebook: total > 0 ? Math.round((eCount / total) * 100) : 0,
+                journal: total > 0 ? Math.round((jCount / total) * 100) : 0,
+                physicalCount: pCount,
+                ebookCount: eCount,
+                journalCount: jCount
             });
-        } catch (err) { console.error("Books fetch failed:", err); }
+        } catch (err) {
+            console.error("Books fetch failed:", err);
+        }
 
         if (isPrivilegedUser) {
             try {
                 const usersRes = await axios.get(`${process.env.REACT_APP_API_URL}/api/User/GetAllUsers`, { headers });
                 users = Array.isArray(usersRes.data) ? usersRes.data : (usersRes.data?.$values || usersRes.data?.users || usersRes.data?.data || []);
-            } catch (err) { console.warn("Users fetch restricted."); }
+            } catch (err) {
+                console.warn("Users fetch restricted.");
+            }
         }
 
         try {
@@ -78,46 +123,22 @@ function Dashboard() {
             }
 
             logs = [...fetchedLogs].sort((a, b) => {
-                const dateA = new Date(a.borrowDate || a.BorrowDate || Date.now());
-                const dateB = new Date(b.borrowDate || b.BorrowDate || Date.now());
+                const dateA = new Date(a.borrowDate || a.BorrowDate || 0);
+                const dateB = new Date(b.borrowDate || b.BorrowDate || 0);
                 return dateB - dateA;
             });
-        } catch (err) { console.error("Logs fetch failed:", err); }
-
-        const isLogCurrentlyOverdue = (log) => {
-            const retDate = log.returnDate || log.ReturnDate;
-            const isReturned = Boolean(retDate && !String(retDate).startsWith("0001"));
-            if (isReturned) return false;
-
-            const dueDate = log.dueDate || log.DueDate;
-            const borrowDate = log.borrowDate || log.BorrowDate;
-            let dueDateObj = null;
-
-            if (dueDate && !String(dueDate).startsWith("0001")) {
-                dueDateObj = new Date(dueDate);
-            } else if (borrowDate) {
-                dueDateObj = new Date(borrowDate);
-                dueDateObj.setDate(dueDateObj.getDate() + 14);
-            }
-
-            if (!dueDateObj) return false;
-
-            const today = new Date().setHours(0, 0, 0, 0);
-            const dueTime = new Date(dueDateObj).setHours(0, 0, 0, 0);
-            return today > dueTime;
-        };
+        } catch (err) {
+            console.error("Logs fetch failed:", err);
+        }
 
         setStats({
             books: books.length,
             users: users.length,
-            borrowed: logs.filter(l => {
-                const retDate = l.returnDate || l.ReturnDate;
-                return !retDate || String(retDate).startsWith("0001");
-            }).length,
-            overdue: logs.filter(l => isLogCurrentlyOverdue(l)).length
+            borrowed: logs.filter(l => !getLogStatusInfo(l).isReturned).length,
+            overdue: logs.filter(l => getLogStatusInfo(l).isCurrentlyOverdue).length
         });
 
-        setRecentLogs(logs.slice(0, 15));
+        setRecentLogs(logs);
 
         if (!isPrivilegedUser && currentUsername) {
             try {
@@ -128,8 +149,8 @@ function Dashboard() {
             }
         }
 
-        setIsLoading(false);
-    }, [currentUsername, isPrivilegedUser, navigate]);
+        if (!silent) setIsLoading(false);
+    }, [currentUsername, getLogStatusInfo, isPrivilegedUser, navigate]);
 
     useEffect(() => {
         fetchDashboardData();
@@ -142,10 +163,12 @@ function Dashboard() {
     const handleReturn = async (log) => {
         const bId = log.bookId || log.BookId;
         const bTitle = log.bookTitle || log.BookTitle;
-        const targetBookId = bId || allBooks.find(b => (b.title || b.Title) === bTitle)?.id;
+        const matchedBook = allBooks.find(b => (b.title || b.Title) === bTitle);
+        const targetBookId = bId || matchedBook?.id || matchedBook?.Id;
         const uName = log.username || log.Username;
+        const logId = log.id || log.Id;
 
-        setProcessingId(log.id || log.Id);
+        setProcessingId(logId);
         setReturnMessage({ text: "", type: "" });
 
         const token = (localStorage.getItem("token") || sessionStorage.getItem("token"))?.trim();
@@ -161,35 +184,25 @@ function Dashboard() {
                 { headers: { Authorization: `Bearer ${token}` } }
             );
 
-            setReturnMessage({ text: response.data.message, type: "success" });
-            fetchDashboardData();
+            setReturnMessage({
+                text: response.data?.message || `"${bTitle}" returned successfully!`,
+                type: "success"
+            });
+            await fetchDashboardData(true);
         } catch (err) {
-            setReturnMessage({ text: err.response?.data?.message || "Failed to return book.", type: "danger" });
+            setReturnMessage({
+                text: err.response?.data?.message || "Failed to return book.",
+                type: "danger"
+            });
         } finally {
             setProcessingId(null);
         }
     };
 
     const filteredLogs = recentLogs.filter(log => {
-        const bDate = log.borrowDate || log.BorrowDate;
-        const dDate = log.dueDate || log.DueDate;
-        const retDate = log.returnDate || log.ReturnDate;
+        const { isReturned, isCurrentlyOverdue } = getLogStatusInfo(log);
 
-        const isReturned = Boolean(retDate && !String(retDate).startsWith("0001"));
-
-        let dueDateObj = null;
-        if (dDate && !String(dDate).startsWith("0001")) {
-            dueDateObj = new Date(dDate);
-        } else if (bDate) {
-            dueDateObj = new Date(bDate);
-            dueDateObj.setDate(dueDateObj.getDate() + 14);
-        }
-
-        const today = new Date().setHours(0, 0, 0, 0);
-        const dueTime = dueDateObj ? new Date(dueDateObj).setHours(0, 0, 0, 0) : null;
-        const isCurrentlyOverdue = Boolean(!isReturned && dueTime && today > dueTime);
-
-        if (filters.status === "Active" && isReturned) return false;
+        if (filters.status === "Active" && (isReturned || isCurrentlyOverdue)) return false;
         if (filters.status === "Returned" && !isReturned) return false;
         if (filters.status === "Overdue" && !isCurrentlyOverdue) return false;
 
@@ -204,134 +217,248 @@ function Dashboard() {
         return true;
     });
 
-    const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
-    const paginatedLogs = filteredLogs.slice((currentPage - 1) * logsPerPage, currentPage * logsPerPage);
+    const totalPages = Math.max(1, Math.ceil(filteredLogs.length / logsPerPage));
+    const safePage = Math.min(currentPage, totalPages);
+    const startIndex = (safePage - 1) * logsPerPage;
+    const paginatedLogs = filteredLogs.slice(startIndex, startIndex + logsPerPage);
+    const showingStart = filteredLogs.length === 0 ? 0 : startIndex + 1;
+    const showingEnd = Math.min(safePage * logsPerPage, filteredLogs.length);
 
-    const progressPercentage = (borrowData.activeBorrows / borrowData.maxLimit) * 100;
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
+    const progressPercentage = borrowData.maxLimit > 0
+        ? Math.min(100, (borrowData.activeBorrows / borrowData.maxLimit) * 100)
+        : 0;
+
+    const physicalStop = inventory.total > 0 ? (inventory.physicalCount / inventory.total) * 100 : 0;
+    const ebookStop = inventory.total > 0 ? ((inventory.physicalCount + inventory.ebookCount) / inventory.total) * 100 : 0;
+    const donutBackground = inventory.total > 0
+        ? `conic-gradient(#4361ee 0% ${physicalStop}%, #4cc9f0 ${physicalStop}% ${ebookStop}%, #f72585 ${ebookStop}% 100%)`
+        : "#e2e8f0";
+
+    const handleOverdueCardActivate = () => {
+        if (isPrivilegedUser) {
+            navigate("/borrowing-log?status=Overdue");
+        }
+    };
+
+    const handleOverdueCardKeyDown = (e) => {
+        if (!isPrivilegedUser) return;
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            navigate("/borrowing-log?status=Overdue");
+        }
+    };
 
     return (
         <div className="p-0 min-vh-100">
             <Navbar activePage="dashboard" />
 
-            <div className="container-fluid py-4 px-4">
-                <div className="row g-4 align-items-start">
-                    <div className="col-md-3 col-lg-2">
-                        <div className="p-4 glass-panel filter-sidebar border-0 shadow">
-                            <h5 className="fw-bold mb-3">Filters</h5>
-                            <div className="mb-3">
-                                <label className="form-label small fw-bold">STATUS</label>
-                                <select className="form-select shadow-none" value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}>
-                                    <option>All</option>
-                                    <option>Active</option>
-                                    <option>Returned</option>
-                                    <option>Overdue</option>
-                                </select>
+            <main id="main-content" className="container-fluid py-3 py-md-4 px-3 px-md-4">
+                <div className="row g-3 g-md-4 align-items-start">
+                    {/* Collapsible Filter Sidebar on Phone (< 768px) */}
+                    <div className="col-12 col-md-3 col-lg-2">
+                        <aside
+                            aria-label="Dashboard filters"
+                            className="p-3 p-md-4 glass-panel filter-sidebar border-0 shadow text-start"
+                        >
+                            <div className="d-flex align-items-center justify-content-between mb-md-3">
+                                <h2 className="h6 fw-bold mb-0">Filters</h2>
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-primary btn-sm d-md-none"
+                                    aria-expanded={mobileFiltersOpen}
+                                    aria-controls="dashboard-filter-fields"
+                                    onClick={() => setMobileFiltersOpen(prev => !prev)}
+                                >
+                                    {mobileFiltersOpen ? "Hide" : "Show"}
+                                </button>
                             </div>
-                            <button className="btn btn-primary w-100 mt-2" onClick={() => setFilters({ status: "All", search: "" })}>
-                                Reset Filters
-                            </button>
 
-                            {!isPrivilegedUser && (
-                                <div className="mt-4 pt-4 border-top" style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}>
-                                    <h6 className="fw-bold mb-3 small">MY BORROWING LIMIT</h6>
-                                    <div className="d-flex justify-content-between align-items-end mb-2">
-                                        <h3 className="fw-bold mb-0 text-primary">
-                                            {isLoading ? <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> : borrowData.activeBorrows} <span className="fs-6 opacity-75">/ {borrowData.maxLimit}</span>
-                                        </h3>
-                                    </div>
-                                    <div className="progress mt-2" style={{ height: "6px", borderRadius: "10px", backgroundColor: "rgba(0,0,0,0.1)" }}>
-                                        <div
-                                            className={`progress-bar ${progressPercentage >= 100 ? 'bg-danger' : 'bg-primary'}`}
-                                            role="progressbar"
-                                            style={{ width: `${isLoading ? 0 : progressPercentage}%`, transition: 'width 0.5s ease' }}
-                                            aria-valuenow={borrowData.activeBorrows}
-                                            aria-valuemin="0"
-                                            aria-valuemax={borrowData.maxLimit}
-                                        ></div>
-                                    </div>
-                                    {!isLoading && progressPercentage >= 100 && (
-                                        <small className="text-danger mt-2 d-block fw-semibold" style={{ fontSize: "0.75rem" }}>
-                                            Limit reached. Return a book to borrow again.
-                                        </small>
-                                    )}
+                            <div
+                                id="dashboard-filter-fields"
+                                className={`${mobileFiltersOpen ? "d-block mt-3" : "d-none"} d-md-block`}
+                            >
+                                <div className="mb-3">
+                                    <label htmlFor="dashboard-status-filter" className="form-label small fw-bold">
+                                        STATUS
+                                    </label>
+                                    <select
+                                        id="dashboard-status-filter"
+                                        className="form-select"
+                                        value={filters.status}
+                                        onChange={e => setFilters({ ...filters, status: e.target.value })}
+                                    >
+                                        <option value="All">All</option>
+                                        <option value="Active">Active</option>
+                                        <option value="Returned">Returned</option>
+                                        <option value="Overdue">Overdue</option>
+                                    </select>
                                 </div>
-                            )}
-                        </div>
+                                <button
+                                    type="button"
+                                    className="btn btn-primary w-100 mt-1"
+                                    onClick={() => setFilters({ status: "All", search: "" })}
+                                >
+                                    Reset Filters
+                                </button>
+
+                                {!isPrivilegedUser && (
+                                    <div className="mt-4 pt-4 border-top" style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}>
+                                        <h3 className="h6 fw-bold mb-3 small">MY BORROWING LIMIT</h3>
+                                        <div className="d-flex justify-content-between align-items-end mb-2">
+                                            <div className="h3 fw-bold mb-0 text-primary">
+                                                {isLoading ? (
+                                                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                                ) : (
+                                                    borrowData.activeBorrows
+                                                )}{" "}
+                                                <span className="fs-6 opacity-75">/ {borrowData.maxLimit}</span>
+                                            </div>
+                                        </div>
+                                        <div className="progress mt-2" style={{ height: "6px", borderRadius: "10px", backgroundColor: "rgba(0,0,0,0.1)" }}>
+                                            <div
+                                                className={`progress-bar ${progressPercentage >= 100 ? "bg-danger" : "bg-primary"}`}
+                                                role="progressbar"
+                                                style={{ width: `${isLoading ? 0 : progressPercentage}%`, transition: "width 0.5s ease" }}
+                                                aria-valuenow={borrowData.activeBorrows}
+                                                aria-valuemin={0}
+                                                aria-valuemax={borrowData.maxLimit}
+                                            ></div>
+                                        </div>
+                                        {!isLoading && progressPercentage >= 100 && (
+                                            <small className="text-danger mt-2 d-block fw-semibold" style={{ fontSize: "0.75rem" }}>
+                                                Limit reached. Return a book to borrow again.
+                                            </small>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </aside>
                     </div>
 
-                    <div className="col-md-9 col-lg-10 d-flex flex-column">
-                        <div className="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
-                            <div className="d-flex align-items-center flex-grow-1 gap-3">
-                                <div style={{ minWidth: "220px" }}>
-                                    <h2 className="fw-bold mb-0 text-white">{isPrivilegedUser ? "Dashboard" : "My Dashboard"}</h2>
-                                </div>
-                                <div className="input-group" style={{ maxWidth: "400px" }}>
-                                    <input type="text" className="form-control shadow-none bg-white text-dark border-0" placeholder="Search logs..." value={filters.search} onChange={e => setFilters({ ...filters, search: e.target.value })} />
-                                </div>
+                    <div className="col-12 col-md-9 col-lg-10 d-flex flex-column">
+                        {/* Header + Search */}
+                        <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between mb-4 gap-3">
+                            <h1 className="h2 fw-bold mb-0 text-white text-start">
+                                {isPrivilegedUser ? "Dashboard" : "My Dashboard"}
+                            </h1>
+                            <div className="flex-grow-1" style={{ maxWidth: "400px" }}>
+                                <label htmlFor="dashboard-search-input" className="visually-hidden">
+                                    Search borrowing logs by username or book title
+                                </label>
+                                <input
+                                    id="dashboard-search-input"
+                                    type="search"
+                                    className="form-control bg-white text-dark border-0"
+                                    placeholder="Search borrower or book..."
+                                    value={filters.search}
+                                    onChange={e => setFilters({ ...filters, search: e.target.value })}
+                                />
                             </div>
                         </div>
 
                         {returnMessage.text && (
-                            <div className={`alert alert-${returnMessage.type} alert-dismissible fade show`} role="alert">
+                            <div
+                                className={`alert alert-${returnMessage.type} alert-dismissible fade show text-start`}
+                                role="alert"
+                            >
                                 {returnMessage.text}
-                                <button type="button" className="btn-close" onClick={() => setReturnMessage({ text: "", type: "" })}></button>
+                                <button
+                                    type="button"
+                                    className="btn-close"
+                                    aria-label="Dismiss notification"
+                                    onClick={() => setReturnMessage({ text: "", type: "" })}
+                                ></button>
                             </div>
                         )}
 
+                        {/* Four Stat Cards (2x2 on phones, 4-across on md+) */}
                         <div className="row g-3 mb-4">
-                            <div className="col-md-3">
-                                <div className="card border-0 text-white p-3 shadow-sm h-100" style={{ background: "linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%)", borderRadius: "16px" }}>
+                            <div className="col-6 col-md-3">
+                                <div
+                                    className="card border-0 text-white p-3 shadow-sm h-100 text-start"
+                                    style={{ background: "linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%)", borderRadius: "16px" }}
+                                >
                                     <small className="text-white-50 text-uppercase fw-bold">Total Books</small>
-                                    <h2 className="fw-bold my-2">
-                                        {isLoading ? <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> : stats.books}
-                                    </h2>
+                                    <div className="h2 fw-bold my-2">
+                                        {isLoading ? (
+                                            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                        ) : (
+                                            stats.books
+                                        )}
+                                    </div>
                                     <small className="text-white-50">Items in Library</small>
                                 </div>
                             </div>
-                            <div className="col-md-3">
-                                <div className="card border-0 p-3 shadow-sm h-100 glass-panel" style={{ borderRadius: "16px" }}>
+
+                            <div className="col-6 col-md-3">
+                                <div className="card border-0 p-3 shadow-sm h-100 glass-panel text-start" style={{ borderRadius: "16px" }}>
                                     <small className="text-uppercase fw-bold opacity-75">Total Users</small>
-                                    <h2 className="fw-bold my-2 text-dark">
-                                        {isLoading ? <span className="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span> : (isPrivilegedUser ? stats.users : "—")}
-                                    </h2>
+                                    <div className="h2 fw-bold my-2 text-dark">
+                                        {isLoading ? (
+                                            <span className="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span>
+                                        ) : isPrivilegedUser ? (
+                                            stats.users
+                                        ) : (
+                                            "—"
+                                        )}
+                                    </div>
                                     <small className="text-success fw-bold">{isPrivilegedUser ? "Active Members" : "Restricted Access"}</small>
                                 </div>
                             </div>
-                            <div className="col-md-3">
-                                <div className="card border-0 p-3 shadow-sm h-100 glass-panel" style={{ borderRadius: "16px" }}>
+
+                            <div className="col-6 col-md-3">
+                                <div className="card border-0 p-3 shadow-sm h-100 glass-panel text-start" style={{ borderRadius: "16px" }}>
                                     <small className="text-uppercase fw-bold opacity-75">Borrowed</small>
-                                    <h2 className="fw-bold my-2 text-warning">
-                                        {isLoading ? <span className="spinner-border spinner-border-sm text-warning" role="status" aria-hidden="true"></span> : stats.borrowed}
-                                    </h2>
+                                    <div className="h2 fw-bold my-2 text-warning">
+                                        {isLoading ? (
+                                            <span className="spinner-border spinner-border-sm text-warning" role="status" aria-hidden="true"></span>
+                                        ) : (
+                                            stats.borrowed
+                                        )}
+                                    </div>
                                     <small className="opacity-75">{isPrivilegedUser ? "Out for Reading" : "My Active Borrows"}</small>
                                 </div>
                             </div>
-                            <div className="col-md-3">
+
+                            <div className="col-6 col-md-3">
                                 <div
-                                    className="card border-0 p-3 shadow-sm h-100 glass-panel"
+                                    role={isPrivilegedUser ? "button" : undefined}
+                                    tabIndex={isPrivilegedUser ? 0 : undefined}
+                                    aria-label={isPrivilegedUser ? `View ${stats.overdue} overdue loans in Borrowing Log` : undefined}
+                                    className="card border-0 p-3 shadow-sm h-100 glass-panel text-start"
                                     style={{
                                         borderRadius: "16px",
                                         cursor: isPrivilegedUser ? "pointer" : "default",
                                         transition: "transform 0.15s ease"
                                     }}
-                                    onClick={() => {
-                                        if (isPrivilegedUser) navigate("/borrowing-log?status=Overdue");
-                                    }}
+                                    onClick={handleOverdueCardActivate}
+                                    onKeyDown={handleOverdueCardKeyDown}
                                     title={isPrivilegedUser ? "View current overdue logs" : undefined}
                                 >
                                     <small className="text-uppercase fw-bold opacity-75">Overdue</small>
-                                    <h2 className="fw-bold my-2 text-danger">
-                                        {isLoading ? <span className="spinner-border spinner-border-sm text-danger" role="status" aria-hidden="true"></span> : stats.overdue}
-                                    </h2>
+                                    <div className="h2 fw-bold my-2 text-danger">
+                                        {isLoading ? (
+                                            <span className="spinner-border spinner-border-sm text-danger" role="status" aria-hidden="true"></span>
+                                        ) : (
+                                            stats.overdue
+                                        )}
+                                    </div>
                                     <small className="text-danger fw-bold">{isPrivilegedUser ? "Action Needed →" : "My Overdue Books"}</small>
                                 </div>
                             </div>
                         </div>
 
                         <div className="row g-4 align-items-start">
-                            <div className="col-lg-4">
-                                <div className="card border-0 p-4 shadow-sm glass-panel h-100" style={{ borderRadius: "16px" }}>
-                                    <h5 className="fw-bold text-dark mb-4">Inventory Breakdown</h5>
+                            {/* Inventory Breakdown */}
+                            <div className="col-12 col-lg-4">
+                                <div className="card border-0 p-3 p-md-4 shadow-sm glass-panel h-100 text-start" style={{ borderRadius: "16px" }}>
+                                    <h2 className="h5 fw-bold text-dark mb-4">Inventory Breakdown</h2>
 
                                     {isLoading ? (
                                         <div className="d-flex justify-content-center align-items-center w-100" style={{ minHeight: "130px" }}>
@@ -340,51 +467,87 @@ function Dashboard() {
                                             </div>
                                         </div>
                                     ) : (
-                                        <div className="d-flex align-items-center justify-content-between">
-                                            <div className="position-relative d-flex align-items-center justify-content-center flex-shrink-0"
+                                        <div className="d-flex flex-wrap align-items-center justify-content-center justify-content-sm-between gap-3">
+                                            <div
+                                                className="position-relative d-flex align-items-center justify-content-center flex-shrink-0"
+                                                aria-hidden="true"
                                                 style={{
-                                                    width: "130px", height: "130px", borderRadius: "50%",
-                                                    background: `conic-gradient(
-                                                        #4361ee 0% ${inventory.physical}%, 
-                                                        #4cc9f0 ${inventory.physical}% ${inventory.physical + inventory.ebook}%, 
-                                                        #f72585 ${inventory.physical + inventory.ebook}% 100%
-                                                    )`
-                                                }}>
-                                                <div className="bg-white rounded-circle d-flex flex-column align-items-center justify-content-center shadow-sm" style={{ width: "90px", height: "90px" }}>
-                                                    <h5 className="fw-bold mb-0 text-dark">{inventory.physical}%</h5>
-                                                    <small className="text-muted" style={{ fontSize: "0.65rem" }}>Books</small>
+                                                    width: "130px",
+                                                    height: "130px",
+                                                    borderRadius: "50%",
+                                                    background: donutBackground
+                                                }}
+                                            >
+                                                <div
+                                                    className="bg-white rounded-circle d-flex flex-column align-items-center justify-content-center shadow-sm"
+                                                    style={{ width: "90px", height: "90px" }}
+                                                >
+                                                    <span className="h5 fw-bold mb-0 text-dark">{inventory.total}</span>
+                                                    <small className="text-muted" style={{ fontSize: "0.65rem" }}>Total Items</small>
                                                 </div>
                                             </div>
-                                            <div className="d-flex flex-column gap-2 flex-grow-1 ms-3">
-                                                <div className="d-flex justify-content-between align-items-center"><span className="small text-muted"><span className="badge bg-primary rounded-circle me-1">•</span>Books</span><span className="fw-bold small">{inventory.physical}%</span></div>
-                                                <div className="d-flex justify-content-between align-items-center"><span className="small text-muted"><span className="badge bg-info rounded-circle me-1">•</span>eBooks</span><span className="fw-bold small">{inventory.ebook}%</span></div>
-                                                <div className="d-flex justify-content-between align-items-center"><span className="small text-muted"><span className="badge bg-danger rounded-circle me-1">•</span>Journals</span><span className="fw-bold small">{inventory.journal}%</span></div>
+
+                                            <div className="d-flex flex-column gap-2 flex-grow-1" style={{ minWidth: "145px" }}>
+                                                <div className="d-flex justify-content-between align-items-center gap-2">
+                                                    <span className="small text-muted">
+                                                        <span className="badge bg-primary rounded-circle me-1" aria-hidden="true">•</span>
+                                                        Books
+                                                    </span>
+                                                    <span className="fw-bold small text-nowrap">
+                                                        {inventory.physicalCount} ({inventory.physical}%)
+                                                    </span>
+                                                </div>
+                                                <div className="d-flex justify-content-between align-items-center gap-2">
+                                                    <span className="small text-muted">
+                                                        <span className="badge bg-info rounded-circle me-1" aria-hidden="true">•</span>
+                                                        eBooks
+                                                    </span>
+                                                    <span className="fw-bold small text-nowrap">
+                                                        {inventory.ebookCount} ({inventory.ebook}%)
+                                                    </span>
+                                                </div>
+                                                <div className="d-flex justify-content-between align-items-center gap-2">
+                                                    <span className="small text-muted">
+                                                        <span className="badge bg-danger rounded-circle me-1" aria-hidden="true">•</span>
+                                                        Journals
+                                                    </span>
+                                                    <span className="fw-bold small text-nowrap">
+                                                        {inventory.journalCount} ({inventory.journal}%)
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
                                     )}
                                 </div>
                             </div>
 
-                            <div className="col-lg-8">
-                                <div className="card border-0 p-4 shadow-sm h-100 glass-panel" style={{ borderRadius: "16px" }}>
-                                    <div className="d-flex justify-content-between align-items-center mb-3">
-                                        <h5 className="fw-bold text-dark mb-0">{isPrivilegedUser ? "Recent Borrowing Activity" : "My Borrowing History"}</h5>
-                                        {isPrivilegedUser && <Link to="/borrowing-log" className="btn btn-sm btn-outline-secondary rounded-pill px-3">View All</Link>}
+                            {/* Recent Borrowing Activity */}
+                            <div className="col-12 col-lg-8">
+                                <div className="card border-0 p-3 p-md-4 shadow-sm h-100 glass-panel text-start" style={{ borderRadius: "16px" }}>
+                                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                                        <h2 className="h5 fw-bold text-dark mb-0">
+                                            {isPrivilegedUser ? "Recent Borrowing Activity" : "My Borrowing History"}
+                                        </h2>
+                                        {isPrivilegedUser && (
+                                            <Link to="/borrowing-log" className="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                                View All
+                                            </Link>
+                                        )}
                                     </div>
 
                                     <div className="table-responsive">
                                         {isLoading ? (
                                             <LoadingSpinner />
                                         ) : (
-                                            <table className="table table-hover align-middle mb-0">
+                                            <table className="table table-hover align-middle text-start mb-0">
                                                 <thead>
-                                                    <tr className="small fw-bold">
-                                                        <th style={{ minWidth: "130px" }}>User</th>
-                                                        <th style={{ minWidth: "200px" }}>Book</th>
-                                                        <th style={{ minWidth: "110px" }}>Borrow Date</th>
-                                                        <th style={{ minWidth: "110px" }}>Due Date</th>
-                                                        <th style={{ minWidth: "110px" }}>Status</th>
-                                                        <th style={{ minWidth: "90px" }}>Action</th>
+                                                    <tr className="small fw-bold text-nowrap">
+                                                        <th scope="col" style={{ minWidth: "130px" }}>User</th>
+                                                        <th scope="col" style={{ minWidth: "180px" }}>Book</th>
+                                                        <th scope="col" style={{ minWidth: "105px" }}>Borrow Date</th>
+                                                        <th scope="col" style={{ minWidth: "105px" }}>Due Date</th>
+                                                        <th scope="col" style={{ minWidth: "105px" }}>Status</th>
+                                                        <th scope="col" style={{ minWidth: "90px" }}>Action</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -394,31 +557,23 @@ function Dashboard() {
                                                             const username = log.username || log.Username;
                                                             const bookTitle = log.bookTitle || log.BookTitle;
                                                             const borrowDate = log.borrowDate || log.BorrowDate;
-                                                            const dueDate = log.dueDate || log.DueDate;
-                                                            const returnDate = log.returnDate || log.ReturnDate;
-                                                            const isOvr = log.isOverdue ?? log.IsOverdue ?? false;
-
-                                                            let dueDateObj = null;
-                                                            if (dueDate && !String(dueDate).startsWith("0001")) {
-                                                                dueDateObj = new Date(dueDate);
-                                                            } else if (borrowDate) {
-                                                                dueDateObj = new Date(borrowDate);
-                                                                dueDateObj.setDate(dueDateObj.getDate() + 14);
-                                                            }
-
-                                                            const isReturned = returnDate && !String(returnDate).startsWith("0001");
-                                                            const today = new Date().setHours(0, 0, 0, 0);
-                                                            const dueTime = dueDateObj ? new Date(dueDateObj).setHours(0, 0, 0, 0) : null;
-                                                            const isCurrentlyOverdue = dueTime && today > dueTime && !isReturned;
-
-                                                            const daysUntilDue = dueTime ? Math.ceil((dueTime - today) / (1000 * 60 * 60 * 24)) : null;
-                                                            const isDueSoon = !isReturned && !isCurrentlyOverdue && daysUntilDue !== null && daysUntilDue <= 3 && daysUntilDue >= 0;
+                                                            const {
+                                                                dueDateObj,
+                                                                isReturned,
+                                                                isCurrentlyOverdue,
+                                                                isDueSoon,
+                                                                apiOverdue
+                                                            } = getLogStatusInfo(log);
 
                                                             return (
                                                                 <tr key={logId}>
                                                                     <td>
                                                                         <div className="d-flex align-items-center gap-2">
-                                                                            <div className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: "30px", height: "30px", fontSize: "0.8rem" }}>
+                                                                            <div
+                                                                                aria-hidden="true"
+                                                                                className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                                                                style={{ width: "30px", height: "30px", fontSize: "0.8rem" }}
+                                                                            >
                                                                                 {username ? username.charAt(0).toUpperCase() : "U"}
                                                                             </div>
                                                                             <span className="text-truncate fw-semibold text-dark" style={{ maxWidth: "120px" }}>
@@ -426,34 +581,38 @@ function Dashboard() {
                                                                             </span>
                                                                         </div>
                                                                     </td>
-                                                                    <td className="text-truncate" style={{ maxWidth: "180px" }} title={bookTitle}>{bookTitle}</td>
-                                                                    <td>{borrowDate ? new Date(borrowDate).toLocaleDateString() : "N/A"}</td>
-                                                                    <td>
+                                                                    <td className="text-truncate" style={{ maxWidth: "180px" }} title={bookTitle}>
+                                                                        {bookTitle}
+                                                                    </td>
+                                                                    <td className="text-nowrap">
+                                                                        {borrowDate ? new Date(borrowDate).toLocaleDateString() : "N/A"}
+                                                                    </td>
+                                                                    <td className="text-nowrap">
                                                                         <span className={`fw-semibold ${isCurrentlyOverdue ? "text-danger" : isDueSoon ? "text-warning" : ""}`}>
                                                                             {dueDateObj ? dueDateObj.toLocaleDateString() : "N/A"}
                                                                         </span>
                                                                     </td>
-                                                                    <td>
+                                                                    <td className="text-nowrap">
                                                                         {isReturned ? (
-                                                                            <span className={`badge ${isOvr ? "bg-danger" : "bg-secondary"}`}>
-                                                                                {isOvr ? "Returned Late" : "Returned"}
+                                                                            <span className={`badge ${apiOverdue ? "bg-danger" : "bg-secondary"}`}>
+                                                                                {apiOverdue ? "Returned Late" : "Returned"}
                                                                             </span>
+                                                                        ) : isCurrentlyOverdue ? (
+                                                                            <span className="badge bg-danger shadow-sm">Overdue</span>
+                                                                        ) : isDueSoon ? (
+                                                                            <span className="badge bg-warning text-dark shadow-sm">Due Soon</span>
                                                                         ) : (
-                                                                            isCurrentlyOverdue ? (
-                                                                                <span className="badge bg-danger shadow-sm">Overdue</span>
-                                                                            ) : isDueSoon ? (
-                                                                                <span className="badge bg-warning text-dark shadow-sm">Due Soon</span>
-                                                                            ) : (
-                                                                                <span className="badge bg-success">Active</span>
-                                                                            )
+                                                                            <span className="badge bg-success">Active</span>
                                                                         )}
                                                                     </td>
-                                                                    <td>
+                                                                    <td className="text-nowrap">
                                                                         {!isReturned ? (
                                                                             <button
+                                                                                type="button"
                                                                                 onClick={() => handleReturn(log)}
                                                                                 disabled={processingId === logId}
-                                                                                className={`btn btn-sm fw-bold ${isCurrentlyOverdue ? 'btn-danger' : 'btn-outline-primary'}`}
+                                                                                aria-label={`Return ${bookTitle} borrowed by ${username}`}
+                                                                                className={`btn btn-sm fw-bold ${isCurrentlyOverdue ? "btn-danger" : "btn-outline-primary"}`}
                                                                             >
                                                                                 {processingId === logId ? "..." : "Return"}
                                                                             </button>
@@ -465,37 +624,51 @@ function Dashboard() {
                                                             );
                                                         })
                                                     ) : (
-                                                        <tr><td colSpan="6" className="text-center text-muted py-4">No borrowing activity found.</td></tr>
+                                                        <tr>
+                                                            <td colSpan="6" className="text-center text-muted py-4">
+                                                                No borrowing activity found.
+                                                            </td>
+                                                        </tr>
                                                     )}
                                                 </tbody>
                                             </table>
                                         )}
                                     </div>
 
-                                    {!isLoading && totalPages > 1 && (
-                                        <div className="d-flex justify-content-between align-items-center mt-3 pt-3 border-top" style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}>
+                                    {!isLoading && (
+                                        <div
+                                            className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top"
+                                            style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}
+                                        >
                                             <span className="small text-muted fw-semibold">
-                                                Showing {((currentPage - 1) * logsPerPage) + 1} to {Math.min(currentPage * logsPerPage, filteredLogs.length)} of {filteredLogs.length} recent logs
+                                                Showing {showingStart} to {showingEnd} of {filteredLogs.length} entries
                                             </span>
-                                            <div className="btn-group shadow-sm">
-                                                <button
-                                                    className="btn btn-outline-primary btn-sm px-3 bg-white"
-                                                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                                                    disabled={currentPage === 1}
-                                                >
-                                                    Previous
-                                                </button>
-                                                <button className="btn btn-primary btn-sm px-4 fw-bold" disabled>
-                                                    {currentPage} / {totalPages}
-                                                </button>
-                                                <button
-                                                    className="btn btn-outline-primary btn-sm px-3 bg-white"
-                                                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                                                    disabled={currentPage === totalPages}
-                                                >
-                                                    Next
-                                                </button>
-                                            </div>
+
+                                            {totalPages > 1 && (
+                                                <nav aria-label="Recent borrowing activity pagination" className="d-flex align-items-center gap-2">
+                                                    <span className="small text-muted fw-semibold">
+                                                        Page {safePage} of {totalPages}
+                                                    </span>
+                                                    <div className="btn-group shadow-sm">
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-outline-primary btn-sm px-3 bg-white"
+                                                            disabled={safePage === 1}
+                                                            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                                        >
+                                                            Previous
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-outline-primary btn-sm px-3 bg-white"
+                                                            disabled={safePage === totalPages}
+                                                            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                                        >
+                                                            Next
+                                                        </button>
+                                                    </div>
+                                                </nav>
+                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -503,7 +676,7 @@ function Dashboard() {
                         </div>
                     </div>
                 </div>
-            </div>
+            </main>
         </div>
     );
 }
