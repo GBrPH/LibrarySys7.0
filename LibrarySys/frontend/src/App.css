@@ -1,5 +1,5 @@
 .App {
-    text-align: center;
+    text-align: left;
 }
 
 .App-logo {
@@ -178,6 +178,27 @@
     overflow: visible !important;
 }
 
+/* Prevent wide pages or tables (BorrowingLog, MyBooks, Users) from stretching or smushing the layout */
+.app-wrapper,
+.container,
+.container-fluid,
+.glass-panel,
+.card {
+    max-width: 100%;
+}
+
+    .glass-panel .table-responsive,
+    .card .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .glass-panel table th,
+    .glass-panel table td {
+        vertical-align: middle;
+    }
+
 @media (max-width: 575.98px) {
     .theme-midnight .glass-panel {
         padding: 1rem !important;
@@ -194,4 +215,3 @@
         animation: none !important;
     }
 }
- 
