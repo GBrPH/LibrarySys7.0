@@ -199,6 +199,28 @@
         vertical-align: middle;
     }
 
+/* Keep Recent Borrowing Activity scrollable at full width on narrow phones */
+.theme-midnight .glass-panel .table-responsive table.dashboard-activity-table {
+    table-layout: auto !important;
+    width: 100% !important;
+    min-width: 820px !important;
+}
+
+    .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th,
+    .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table td {
+        max-width: none !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        white-space: nowrap !important;
+    }
+
+        .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table td.book-title-cell {
+            min-width: 200px !important;
+            max-width: 280px !important;
+            white-space: normal !important;
+            overflow-wrap: break-word;
+        }
+
 @media (max-width: 575.98px) {
     .theme-midnight .glass-panel {
         padding: 1rem !important;

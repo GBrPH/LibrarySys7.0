@@ -341,7 +341,7 @@ function Dashboard() {
                         </aside>
                     </div>
 
-                    <div className="col-12 col-md-9 col-lg-10 d-flex flex-column">
+                    <div className="col-12 col-md-9 col-lg-10 d-flex flex-column min-w-0">
                         {/* Header + Search */}
                         <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between mb-4 gap-3">
                             <h1 className="h2 fw-bold mb-0 text-white text-start">
@@ -522,7 +522,7 @@ function Dashboard() {
                             </div>
 
                             {/* Recent Borrowing Activity */}
-                            <div className="col-12 col-lg-8">
+                            <div className="col-12 col-lg-8 min-w-0">
                                 <div className="card border-0 p-3 p-md-4 shadow-sm h-100 glass-panel text-start" style={{ borderRadius: "16px" }}>
                                     <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                                         <h2 className="h5 fw-bold text-dark mb-0">
@@ -539,15 +539,15 @@ function Dashboard() {
                                         {isLoading ? (
                                             <LoadingSpinner />
                                         ) : (
-                                            <table className="table table-hover align-middle text-start mb-0">
+                                            <table className="table table-hover align-middle text-start mb-0 dashboard-activity-table">
                                                 <thead>
                                                     <tr className="small fw-bold text-nowrap">
-                                                        <th scope="col" style={{ minWidth: "130px" }}>User</th>
-                                                        <th scope="col" style={{ minWidth: "180px" }}>Book</th>
-                                                        <th scope="col" style={{ minWidth: "105px" }}>Borrow Date</th>
-                                                        <th scope="col" style={{ minWidth: "105px" }}>Due Date</th>
-                                                        <th scope="col" style={{ minWidth: "105px" }}>Status</th>
-                                                        <th scope="col" style={{ minWidth: "90px" }}>Action</th>
+                                                        <th scope="col" style={{ minWidth: "175px" }}>User</th>
+                                                        <th scope="col" style={{ minWidth: "200px" }}>Book</th>
+                                                        <th scope="col" style={{ minWidth: "115px" }}>Borrow Date</th>
+                                                        <th scope="col" style={{ minWidth: "115px" }}>Due Date</th>
+                                                        <th scope="col" style={{ minWidth: "120px" }}>Status</th>
+                                                        <th scope="col" style={{ minWidth: "95px" }}>Action</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -576,12 +576,16 @@ function Dashboard() {
                                                                             >
                                                                                 {username ? username.charAt(0).toUpperCase() : "U"}
                                                                             </div>
-                                                                            <span className="text-truncate fw-semibold text-dark" style={{ maxWidth: "120px" }}>
+                                                                            <span
+                                                                                className="text-truncate fw-semibold text-dark"
+                                                                                style={{ maxWidth: "120px" }}
+                                                                                title={username}
+                                                                            >
                                                                                 {username}
                                                                             </span>
                                                                         </div>
                                                                     </td>
-                                                                    <td className="text-truncate" style={{ maxWidth: "180px" }} title={bookTitle}>
+                                                                    <td className="book-title-cell" title={bookTitle}>
                                                                         {bookTitle}
                                                                     </td>
                                                                     <td className="text-nowrap">
@@ -645,7 +649,10 @@ function Dashboard() {
                                             </span>
 
                                             {totalPages > 1 && (
-                                                <nav aria-label="Recent borrowing activity pagination" className="d-flex align-items-center gap-2">
+                                                <nav
+                                                    aria-label="Recent borrowing activity pagination"
+                                                    className="d-flex flex-wrap align-items-center gap-2"
+                                                >
                                                     <span className="small text-muted fw-semibold">
                                                         Page {safePage} of {totalPages}
                                                     </span>
