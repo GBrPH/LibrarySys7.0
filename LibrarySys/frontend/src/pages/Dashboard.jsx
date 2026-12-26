@@ -535,6 +535,35 @@ function Dashboard() {
                                         )}
                                     </div>
 
+                                    {/* Mobile-only status row color legend */}
+                                    {!isLoading && (
+                                        <div
+                                            className="d-flex d-md-none flex-wrap align-items-center gap-2 mb-3 mobile-status-legend"
+                                            aria-label="Row status color legend"
+                                        >
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-active" aria-hidden="true"></span>
+                                                Active
+                                            </span>
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-due-soon" aria-hidden="true"></span>
+                                                Due Soon
+                                            </span>
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-overdue" aria-hidden="true"></span>
+                                                Overdue
+                                            </span>
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-returned" aria-hidden="true"></span>
+                                                Returned
+                                            </span>
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-returned-late" aria-hidden="true"></span>
+                                                Returned Late
+                                            </span>
+                                        </div>
+                                    )}
+
                                     <div className="table-responsive">
                                         {isLoading ? (
                                             <LoadingSpinner />
@@ -542,12 +571,12 @@ function Dashboard() {
                                             <table className="table table-hover align-middle text-start mb-0 dashboard-activity-table">
                                                 <thead>
                                                     <tr className="small fw-bold text-nowrap">
-                                                        <th scope="col" style={{ minWidth: "175px" }}>User</th>
-                                                        <th scope="col" style={{ minWidth: "200px" }}>Book</th>
-                                                        <th scope="col" style={{ minWidth: "115px" }}>Borrow Date</th>
-                                                        <th scope="col" style={{ minWidth: "115px" }}>Due Date</th>
-                                                        <th scope="col" style={{ minWidth: "120px" }}>Status</th>
-                                                        <th scope="col" style={{ minWidth: "95px" }}>Action</th>
+                                                        <th scope="col" className="col-user text-center text-md-start">User</th>
+                                                        <th scope="col" className="col-book">Book</th>
+                                                        <th scope="col" className="col-date d-none d-md-table-cell">Borrow Date</th>
+                                                        <th scope="col" className="col-date d-none d-md-table-cell">Due Date</th>
+                                                        <th scope="col" className="col-status d-none d-md-table-cell">Status</th>
+                                                        <th scope="col" className="col-action text-center text-md-start">Action</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -565,38 +594,52 @@ function Dashboard() {
                                                                 apiOverdue
                                                             } = getLogStatusInfo(log);
 
+                                                            let statusLabel = "Active";
+                                                            let rowStatusClass = "status-row-active";
+                                                            if (isReturned) {
+                                                                statusLabel = apiOverdue ? "Returned Late" : "Returned";
+                                                                rowStatusClass = apiOverdue ? "status-row-returned-late" : "status-row-returned";
+                                                            } else if (isCurrentlyOverdue) {
+                                                                statusLabel = "Overdue";
+                                                                rowStatusClass = "status-row-overdue";
+                                                            } else if (isDueSoon) {
+                                                                statusLabel = "Due Soon";
+                                                                rowStatusClass = "status-row-due-soon";
+                                                            }
+
                                                             return (
-                                                                <tr key={logId}>
-                                                                    <td>
-                                                                        <div className="d-flex align-items-center gap-2">
+                                                                <tr key={logId} className={rowStatusClass}>
+                                                                    <td className="col-user">
+                                                                        <div className="d-flex flex-column flex-md-row align-items-center gap-1 gap-md-2">
                                                                             <div
                                                                                 aria-hidden="true"
-                                                                                className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                                                                style={{ width: "30px", height: "30px", fontSize: "0.8rem" }}
+                                                                                className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 activity-avatar"
                                                                             >
                                                                                 {username ? username.charAt(0).toUpperCase() : "U"}
                                                                             </div>
                                                                             <span
-                                                                                className="text-truncate fw-semibold text-dark"
-                                                                                style={{ maxWidth: "120px" }}
+                                                                                className="fw-semibold text-dark text-truncate activity-username text-center text-md-start"
                                                                                 title={username}
                                                                             >
                                                                                 {username}
                                                                             </span>
                                                                         </div>
                                                                     </td>
-                                                                    <td className="book-title-cell" title={bookTitle}>
+                                                                    <td className="col-book book-title-cell" title={bookTitle}>
                                                                         {bookTitle}
+                                                                        <span className="d-md-none visually-hidden">
+                                                                            {" "}— Status: {statusLabel}
+                                                                        </span>
                                                                     </td>
-                                                                    <td className="text-nowrap">
+                                                                    <td className="d-none d-md-table-cell text-nowrap">
                                                                         {borrowDate ? new Date(borrowDate).toLocaleDateString() : "N/A"}
                                                                     </td>
-                                                                    <td className="text-nowrap">
+                                                                    <td className="d-none d-md-table-cell text-nowrap">
                                                                         <span className={`fw-semibold ${isCurrentlyOverdue ? "text-danger" : isDueSoon ? "text-warning" : ""}`}>
                                                                             {dueDateObj ? dueDateObj.toLocaleDateString() : "N/A"}
                                                                         </span>
                                                                     </td>
-                                                                    <td className="text-nowrap">
+                                                                    <td className="d-none d-md-table-cell text-nowrap">
                                                                         {isReturned ? (
                                                                             <span className={`badge ${apiOverdue ? "bg-danger" : "bg-secondary"}`}>
                                                                                 {apiOverdue ? "Returned Late" : "Returned"}
@@ -609,14 +652,14 @@ function Dashboard() {
                                                                             <span className="badge bg-success">Active</span>
                                                                         )}
                                                                     </td>
-                                                                    <td className="text-nowrap">
+                                                                    <td className="col-action text-center text-md-start text-nowrap">
                                                                         {!isReturned ? (
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleReturn(log)}
                                                                                 disabled={processingId === logId}
                                                                                 aria-label={`Return ${bookTitle} borrowed by ${username}`}
-                                                                                className={`btn btn-sm fw-bold ${isCurrentlyOverdue ? "btn-danger" : "btn-outline-primary"}`}
+                                                                                className={`btn btn-sm fw-bold activity-return-btn ${isCurrentlyOverdue ? "btn-danger" : "btn-outline-primary bg-white"}`}
                                                                             >
                                                                                 {processingId === logId ? "..." : "Return"}
                                                                             </button>
@@ -629,7 +672,7 @@ function Dashboard() {
                                                         })
                                                     ) : (
                                                         <tr>
-                                                            <td colSpan="6" className="text-center text-muted py-4">
+                                                            <td colSpan={6} className="text-center text-muted py-4">
                                                                 No borrowing activity found.
                                                             </td>
                                                         </tr>
