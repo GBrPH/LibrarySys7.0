@@ -234,7 +234,7 @@ function BorrowingLog() {
                         </aside>
                     </div>
 
-                    <div className="col-12 col-md-9 col-lg-10 d-flex flex-column">
+                    <div className="col-12 col-md-9 col-lg-10 d-flex flex-column min-w-0">
                         {/* Aligned Header Bar */}
                         <div className="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center justify-content-between mb-4 gap-3">
                             <div className="d-flex align-items-center justify-content-between gap-2 order-1">
@@ -317,17 +317,44 @@ function BorrowingLog() {
                             ) : viewMode === "list" ? (
                                 <div className="card border-0 shadow glass-panel text-start">
                                     <div className="card-body p-3 p-md-4">
+                                        {/* Mobile-only status row color legend */}
+                                        <div
+                                            className="d-flex d-md-none flex-wrap align-items-center gap-2 mb-3 mobile-status-legend"
+                                            aria-label="Row status color legend"
+                                        >
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-active" aria-hidden="true"></span>
+                                                Active
+                                            </span>
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-due-soon" aria-hidden="true"></span>
+                                                Due Soon
+                                            </span>
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-overdue" aria-hidden="true"></span>
+                                                Overdue
+                                            </span>
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-returned" aria-hidden="true"></span>
+                                                Returned
+                                            </span>
+                                            <span className="legend-item">
+                                                <span className="legend-swatch swatch-returned-late" aria-hidden="true"></span>
+                                                Returned Late
+                                            </span>
+                                        </div>
+
                                         <div className="table-responsive">
-                                            <table className="table table-hover align-middle text-start mb-0">
+                                            <table className="table table-hover align-middle text-start mb-0 log-activity-table">
                                                 <thead>
                                                     <tr className="small fw-bold text-nowrap">
-                                                        <th scope="col">ID</th>
-                                                        <th scope="col" style={{ minWidth: "150px" }}>BORROWER</th>
-                                                        <th scope="col" style={{ minWidth: "190px" }}>BOOK TITLE</th>
-                                                        <th scope="col" style={{ minWidth: "110px" }}>BORROW DATE</th>
-                                                        <th scope="col" style={{ minWidth: "110px" }}>DUE DATE</th>
-                                                        <th scope="col" style={{ minWidth: "110px" }}>RETURN DATE</th>
-                                                        <th scope="col" style={{ minWidth: "110px" }}>STATUS</th>
+                                                        <th scope="col" className="d-none d-md-table-cell col-id">ID</th>
+                                                        <th scope="col" className="col-user text-center text-md-start">BORROWER</th>
+                                                        <th scope="col" className="col-book">BOOK TITLE</th>
+                                                        <th scope="col" className="d-none d-md-table-cell col-date">BORROW DATE</th>
+                                                        <th scope="col" className="d-none d-md-table-cell col-date">DUE DATE</th>
+                                                        <th scope="col" className="d-none d-md-table-cell col-date">RETURN DATE</th>
+                                                        <th scope="col" className="d-none d-md-table-cell col-status">STATUS</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -345,34 +372,63 @@ function BorrowingLog() {
                                                             apiOverdue
                                                         } = getLogStatusInfo(log);
 
+                                                        let statusLabel = "Active";
+                                                        let rowStatusClass = "status-row-active";
+                                                        if (isReturned) {
+                                                            statusLabel = apiOverdue ? "Returned Late" : "Returned";
+                                                            rowStatusClass = apiOverdue ? "status-row-returned-late" : "status-row-returned";
+                                                        } else if (isCurrentlyOverdue) {
+                                                            statusLabel = "Overdue";
+                                                            rowStatusClass = "status-row-overdue";
+                                                        } else if (isDueSoon) {
+                                                            statusLabel = "Due Soon";
+                                                            rowStatusClass = "status-row-due-soon";
+                                                        }
+
                                                         return (
-                                                            <tr key={logId}>
-                                                                <td className="fw-semibold text-nowrap">{logId}</td>
-                                                                <td>
-                                                                    <div className="d-flex align-items-center gap-2">
+                                                            <tr key={logId} className={rowStatusClass}>
+                                                                <td className="d-none d-md-table-cell fw-semibold text-nowrap">
+                                                                    {logId}
+                                                                </td>
+                                                                <td className="col-user">
+                                                                    <div className="d-flex flex-column flex-md-row align-items-center gap-1 gap-md-2">
                                                                         <div
                                                                             aria-hidden="true"
-                                                                            className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                                                            style={{ width: "30px", height: "30px", fontSize: "0.8rem" }}
+                                                                            className="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 activity-avatar"
                                                                         >
                                                                             {username ? username.charAt(0).toUpperCase() : "U"}
                                                                         </div>
-                                                                        <span className="fw-bold">{username}</span>
+                                                                        <div className="d-flex flex-column align-items-center align-items-md-start min-w-0">
+                                                                            <span
+                                                                                className="fw-bold text-dark activity-username text-center text-md-start"
+                                                                                title={username}
+                                                                            >
+                                                                                {username}
+                                                                            </span>
+                                                                            <span className="d-md-none text-muted mobile-sub-meta">
+                                                                                #{logId}
+                                                                            </span>
+                                                                        </div>
                                                                     </div>
                                                                 </td>
-                                                                <td className="fw-semibold">{bookTitle}</td>
-                                                                <td className="text-nowrap">
+                                                                <td className="col-book fw-semibold book-title-cell" title={bookTitle}>
+                                                                    {bookTitle}
+                                                                    <span className="d-md-none visually-hidden">
+                                                                        {" "}— Status: {statusLabel}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="d-none d-md-table-cell text-nowrap">
                                                                     {borrowDate ? new Date(borrowDate).toLocaleDateString() : "-"}
                                                                 </td>
-                                                                <td className="text-nowrap">
+                                                                <td className="d-none d-md-table-cell text-nowrap">
                                                                     <span className={`fw-semibold ${isCurrentlyOverdue ? "text-danger" : isDueSoon ? "text-warning" : ""}`}>
                                                                         {dueDateObj ? dueDateObj.toLocaleDateString() : "-"}
                                                                     </span>
                                                                 </td>
-                                                                <td className="text-nowrap">
+                                                                <td className="d-none d-md-table-cell text-nowrap">
                                                                     {isReturned ? new Date(returnDate).toLocaleDateString() : "-"}
                                                                 </td>
-                                                                <td className="text-nowrap">
+                                                                <td className="d-none d-md-table-cell text-nowrap">
                                                                     {isReturned ? (
                                                                         <span className={`badge ${apiOverdue ? "bg-danger" : "bg-secondary"}`}>
                                                                             {apiOverdue ? "Returned Late" : "Returned"}
@@ -391,7 +447,7 @@ function BorrowingLog() {
 
                                                     {filteredLogs.length === 0 && (
                                                         <tr>
-                                                            <td colSpan="7" className="text-center text-muted py-4">
+                                                            <td colSpan={7} className="text-center text-muted py-4">
                                                                 No records match filters
                                                             </td>
                                                         </tr>
