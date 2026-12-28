@@ -531,7 +531,7 @@ function Dashboard() {
                                         {isPrivilegedUser && (
                                             <Link to="/borrowing-log" className="btn btn-sm btn-outline-secondary rounded-pill px-3">
                                                 View All
-                                            </Link>
+                                            </Link> 
                                         )}
                                     </div>
 
