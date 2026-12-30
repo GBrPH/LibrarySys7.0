@@ -6,10 +6,10 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 const getStatusPriority = (statusInfo) => {
-    if (statusInfo.isCurrentlyOverdue) return 0; // Overdue first
-    if (statusInfo.isDueSoon) return 1;          // Due Soon second
-    if (!statusInfo.isReturned) return 2;        // Active third
-    return 3;                                    // Returned / Returned Late last
+    if (statusInfo.isCurrentlyOverdue) return 0; 
+    if (statusInfo.isDueSoon) return 1;         
+    if (!statusInfo.isReturned) return 2;       
+    return 3;                                   
 };
 
 function Dashboard() {
@@ -234,14 +234,12 @@ function Dashboard() {
                 return priorityA - priorityB;
             }
 
-            // Within Overdue or Due Soon, show the earliest due date first
             if (priorityA === 0 || priorityA === 1) {
                 const dueA = statusA.dueDateObj ? statusA.dueDateObj.getTime() : Number.MAX_SAFE_INTEGER;
                 const dueB = statusB.dueDateObj ? statusB.dueDateObj.getTime() : Number.MAX_SAFE_INTEGER;
                 if (dueA !== dueB) return dueA - dueB;
             }
 
-            // Otherwise show most recently borrowed first
             const borrowA = new Date(a.borrowDate || a.BorrowDate || 0).getTime() || 0;
             const borrowB = new Date(b.borrowDate || b.BorrowDate || 0).getTime() || 0;
             return borrowB - borrowA;
@@ -290,7 +288,6 @@ function Dashboard() {
 
             <main id="main-content" className="container-fluid py-3 py-md-4 px-3 px-md-4">
                 <div className="row g-3 g-md-4 align-items-start">
-                    {/* Collapsible Filter Sidebar on Phone (< 768px) */}
                     <div className="col-12 col-md-3 col-lg-2">
                         <aside
                             aria-label="Dashboard filters"
@@ -394,7 +391,7 @@ function Dashboard() {
                             </div>
                         )}
 
-                        {/* Four Stat Cards (2x2 on phones, 4-across on md+) */}
+                        {/* Four Cards */}
                         <div className="row g-3 mb-4">
                             <div className="col-6 col-md-3">
                                 <div
@@ -472,7 +469,7 @@ function Dashboard() {
                         </div>
 
                         <div className="row g-4 align-items-start">
-                            {/* Inventory Breakdown */}
+                            {/* Inventory */}
                             <div className="col-12 col-lg-4">
                                 <div className="card border-0 p-3 p-md-4 shadow-sm glass-panel h-100 text-start" style={{ borderRadius: "16px" }}>
                                     <h2 className="h5 fw-bold text-dark mb-4">Inventory Breakdown</h2>
@@ -538,12 +535,12 @@ function Dashboard() {
                                 </div>
                             </div>
 
-                            {/* Recent Borrowing Activity */}
+                            {/* Recent Activity */}
                             <div className="col-12 col-lg-8 min-w-0">
                                 <div className="card border-0 p-3 p-md-4 shadow-sm h-100 glass-panel text-start" style={{ borderRadius: "16px" }}>
                                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                                         <h2 className="h5 fw-bold text-dark mb-0 me-auto">
-                                            {isPrivilegedUser ? "Recent Borrowing Activity" : "My Borrowing History"}
+                                            {isPrivilegedUser ? "Recent Activity" : "My Borrowing History"}
                                         </h2>
                                         <div
                                             className="d-flex align-items-center gap-2 flex-grow-1"
@@ -570,7 +567,7 @@ function Dashboard() {
                                         </div>
                                     </div>
 
-                                    {/* Mobile-only status row color legend */}
+                                    {/* Mobile */}
                                     {!isLoading && (
                                         <div
                                             className="d-flex d-md-none flex-wrap align-items-center gap-2 mb-3 mobile-status-legend"
