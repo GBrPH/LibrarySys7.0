@@ -5,6 +5,13 @@ import Navbar from "../Navbar";
 import LoadingSpinner from "../components/LoadingSpinner";
 import "bootstrap/dist/css/bootstrap.min.css";
 
+const getStatusPriority = (statusInfo) => {
+    if (statusInfo.isCurrentlyOverdue) return 0; // Overdue first
+    if (statusInfo.isDueSoon) return 1;          // Due Soon second
+    if (!statusInfo.isReturned) return 2;        // Active third
+    return 3;                                    // Returned / Returned Late last
+};
+
 function Dashboard() {
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(true);
@@ -199,23 +206,46 @@ function Dashboard() {
         }
     };
 
-    const filteredLogs = recentLogs.filter(log => {
-        const { isReturned, isCurrentlyOverdue } = getLogStatusInfo(log);
+    const filteredLogs = recentLogs
+        .filter(log => {
+            const { isReturned, isCurrentlyOverdue } = getLogStatusInfo(log);
 
-        if (filters.status === "Active" && (isReturned || isCurrentlyOverdue)) return false;
-        if (filters.status === "Returned" && !isReturned) return false;
-        if (filters.status === "Overdue" && !isCurrentlyOverdue) return false;
+            if (filters.status === "Active" && (isReturned || isCurrentlyOverdue)) return false;
+            if (filters.status === "Returned" && !isReturned) return false;
+            if (filters.status === "Overdue" && !isCurrentlyOverdue) return false;
 
-        const uName = String(log.username || log.Username || "");
-        const bTitle = String(log.bookTitle || log.BookTitle || "");
+            const uName = String(log.username || log.Username || "");
+            const bTitle = String(log.bookTitle || log.BookTitle || "");
 
-        if (filters.search && !(
-            uName.toLowerCase().includes(filters.search.toLowerCase()) ||
-            bTitle.toLowerCase().includes(filters.search.toLowerCase())
-        )) return false;
+            if (filters.search && !(
+                uName.toLowerCase().includes(filters.search.toLowerCase()) ||
+                bTitle.toLowerCase().includes(filters.search.toLowerCase())
+            )) return false;
 
-        return true;
-    });
+            return true;
+        })
+        .sort((a, b) => {
+            const statusA = getLogStatusInfo(a);
+            const statusB = getLogStatusInfo(b);
+            const priorityA = getStatusPriority(statusA);
+            const priorityB = getStatusPriority(statusB);
+
+            if (priorityA !== priorityB) {
+                return priorityA - priorityB;
+            }
+
+            // Within Overdue or Due Soon, show the earliest due date first
+            if (priorityA === 0 || priorityA === 1) {
+                const dueA = statusA.dueDateObj ? statusA.dueDateObj.getTime() : Number.MAX_SAFE_INTEGER;
+                const dueB = statusB.dueDateObj ? statusB.dueDateObj.getTime() : Number.MAX_SAFE_INTEGER;
+                if (dueA !== dueB) return dueA - dueB;
+            }
+
+            // Otherwise show most recently borrowed first
+            const borrowA = new Date(a.borrowDate || a.BorrowDate || 0).getTime() || 0;
+            const borrowB = new Date(b.borrowDate || b.BorrowDate || 0).getTime() || 0;
+            return borrowB - borrowA;
+        });
 
     const totalPages = Math.max(1, Math.ceil(filteredLogs.length / logsPerPage));
     const safePage = Math.min(currentPage, totalPages);
@@ -342,24 +372,11 @@ function Dashboard() {
                     </div>
 
                     <div className="col-12 col-md-9 col-lg-10 d-flex flex-column min-w-0">
-                        {/* Header + Search */}
-                        <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between mb-4 gap-3">
+                        {/* Header */}
+                        <div className="d-flex align-items-center justify-content-between mb-4">
                             <h1 className="h2 fw-bold mb-0 text-white text-start">
                                 {isPrivilegedUser ? "Dashboard" : "My Dashboard"}
                             </h1>
-                            <div className="flex-grow-1" style={{ maxWidth: "400px" }}>
-                                <label htmlFor="dashboard-search-input" className="visually-hidden">
-                                    Search borrowing logs by username or book title
-                                </label>
-                                <input
-                                    id="dashboard-search-input"
-                                    type="search"
-                                    className="form-control bg-white text-dark border-0"
-                                    placeholder="Search borrower or book..."
-                                    value={filters.search}
-                                    onChange={e => setFilters({ ...filters, search: e.target.value })}
-                                />
-                            </div>
                         </div>
 
                         {returnMessage.text && (
@@ -524,15 +541,33 @@ function Dashboard() {
                             {/* Recent Borrowing Activity */}
                             <div className="col-12 col-lg-8 min-w-0">
                                 <div className="card border-0 p-3 p-md-4 shadow-sm h-100 glass-panel text-start" style={{ borderRadius: "16px" }}>
-                                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                                        <h2 className="h5 fw-bold text-dark mb-0">
+                                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                        <h2 className="h5 fw-bold text-dark mb-0 me-auto">
                                             {isPrivilegedUser ? "Recent Borrowing Activity" : "My Borrowing History"}
                                         </h2>
-                                        {isPrivilegedUser && (
-                                            <Link to="/borrowing-log" className="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                                                View All
-                                            </Link> 
-                                        )}
+                                        <div
+                                            className="d-flex align-items-center gap-2 flex-grow-1"
+                                            style={{ maxWidth: isPrivilegedUser ? "360px" : "280px", minWidth: "220px" }}
+                                        >
+                                            <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                                                <label htmlFor="dashboard-search-input" className="visually-hidden">
+                                                    Search borrowing logs by username or book title
+                                                </label>
+                                                <input
+                                                    id="dashboard-search-input"
+                                                    type="search"
+                                                    className="form-control form-control-sm"
+                                                    placeholder="Search borrower or book..."
+                                                    value={filters.search}
+                                                    onChange={e => setFilters({ ...filters, search: e.target.value })}
+                                                />
+                                            </div>
+                                            {isPrivilegedUser && (
+                                                <Link to="/borrowing-log" className="btn btn-sm btn-outline-secondary rounded-pill px-3 flex-shrink-0">
+                                                    View All
+                                                </Link>
+                                            )}
+                                        </div>
                                     </div>
 
                                     {/* Mobile-only status row color legend */}
