@@ -6,10 +6,10 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 const getStatusPriority = (statusInfo) => {
-    if (statusInfo.isCurrentlyOverdue) return 0; 
-    if (statusInfo.isDueSoon) return 1;         
-    if (!statusInfo.isReturned) return 2;       
-    return 3;                                   
+    if (statusInfo.isCurrentlyOverdue) return 0; // Overdue first
+    if (statusInfo.isDueSoon) return 1;          // Due Soon second
+    if (!statusInfo.isReturned) return 2;        // Active third
+    return 3;                                    // Returned / Returned Late last
 };
 
 function Dashboard() {
@@ -262,7 +262,11 @@ function Dashboard() {
         ? Math.min(100, (borrowData.activeBorrows / borrowData.maxLimit) * 100)
         : 0;
 
-    const physicalStop = inventory.total > 0 ? (inventory.physicalCount / inventory.total) * 100 : 0;
+    const physicalWidth = inventory.total > 0 ? (inventory.physicalCount / inventory.total) * 100 : 0;
+    const ebookWidth = inventory.total > 0 ? (inventory.ebookCount / inventory.total) * 100 : 0;
+    const journalWidth = inventory.total > 0 ? (inventory.journalCount / inventory.total) * 100 : 0;
+
+    const physicalStop = physicalWidth;
     const ebookStop = inventory.total > 0 ? ((inventory.physicalCount + inventory.ebookCount) / inventory.total) * 100 : 0;
     const donutBackground = inventory.total > 0
         ? `conic-gradient(#4361ee 0% ${physicalStop}%, #4cc9f0 ${physicalStop}% ${ebookStop}%, #f72585 ${ebookStop}% 100%)`
@@ -287,7 +291,8 @@ function Dashboard() {
             <Navbar activePage="dashboard" />
 
             <main id="main-content" className="container-fluid py-3 py-md-4 px-3 px-md-4">
-                <div className="row g-3 g-md-4 align-items-start">
+                <div className="row g-2 g-md-4 align-items-start">
+                    {/* Collapsible Filter Sidebar on Phone (< 768px) */}
                     <div className="col-12 col-md-3 col-lg-2">
                         <aside
                             aria-label="Dashboard filters"
@@ -370,7 +375,7 @@ function Dashboard() {
 
                     <div className="col-12 col-md-9 col-lg-10 d-flex flex-column min-w-0">
                         {/* Header */}
-                        <div className="d-flex align-items-center justify-content-between mb-4">
+                        <div className="d-flex align-items-center justify-content-between mb-2 mb-md-4">
                             <h1 className="h2 fw-bold mb-0 text-white text-start">
                                 {isPrivilegedUser ? "Dashboard" : "My Dashboard"}
                             </h1>
@@ -391,29 +396,36 @@ function Dashboard() {
                             </div>
                         )}
 
-                        {/* Four Cards */}
-                        <div className="row g-3 mb-4">
-                            <div className="col-6 col-md-3">
+                        {/* Four Stat Cards (1x4 compact strip on phones, 4 full cards on md+) */}
+                        <div className="row g-1 g-md-3 mb-2 mb-md-4">
+                            <div className="col-3">
                                 <div
-                                    className="card border-0 text-white p-3 shadow-sm h-100 text-start"
+                                    className="card border-0 text-white p-3 shadow-sm h-100 text-start stat-card-compact"
                                     style={{ background: "linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%)", borderRadius: "16px" }}
                                 >
-                                    <small className="text-white-50 text-uppercase fw-bold">Total Books</small>
-                                    <div className="h2 fw-bold my-2">
+                                    <small className="text-white-50 fw-bold stat-card-label">
+                                        <span className="d-none d-md-inline">Total </span>Books
+                                    </small>
+                                    <div className="h2 fw-bold my-2 stat-card-value">
                                         {isLoading ? (
                                             <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                                         ) : (
                                             stats.books
                                         )}
                                     </div>
-                                    <small className="text-white-50">Items in Library</small>
+                                    <small className="d-none d-md-block text-white-50">Items in Library</small>
                                 </div>
                             </div>
 
-                            <div className="col-6 col-md-3">
-                                <div className="card border-0 p-3 shadow-sm h-100 glass-panel text-start" style={{ borderRadius: "16px" }}>
-                                    <small className="text-uppercase fw-bold opacity-75">Total Users</small>
-                                    <div className="h2 fw-bold my-2 text-dark">
+                            <div className="col-3">
+                                <div
+                                    className="card border-0 p-3 shadow-sm h-100 glass-panel text-start stat-card-compact"
+                                    style={{ borderRadius: "16px" }}
+                                >
+                                    <small className="fw-bold opacity-75 stat-card-label">
+                                        <span className="d-none d-md-inline">Total </span>Users
+                                    </small>
+                                    <div className="h2 fw-bold my-2 text-dark stat-card-value">
                                         {isLoading ? (
                                             <span className="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span>
                                         ) : isPrivilegedUser ? (
@@ -422,30 +434,37 @@ function Dashboard() {
                                             "—"
                                         )}
                                     </div>
-                                    <small className="text-success fw-bold">{isPrivilegedUser ? "Active Members" : "Restricted Access"}</small>
+                                    <small className="d-none d-md-block text-success fw-bold">
+                                        {isPrivilegedUser ? "Active Members" : "Restricted Access"}
+                                    </small>
                                 </div>
                             </div>
 
-                            <div className="col-6 col-md-3">
-                                <div className="card border-0 p-3 shadow-sm h-100 glass-panel text-start" style={{ borderRadius: "16px" }}>
-                                    <small className="text-uppercase fw-bold opacity-75">Borrowed</small>
-                                    <div className="h2 fw-bold my-2 text-warning">
+                            <div className="col-3">
+                                <div
+                                    className="card border-0 p-3 shadow-sm h-100 glass-panel text-start stat-card-compact"
+                                    style={{ borderRadius: "16px" }}
+                                >
+                                    <small className="fw-bold opacity-75 stat-card-label">Borrowed</small>
+                                    <div className="h2 fw-bold my-2 text-warning stat-card-value">
                                         {isLoading ? (
                                             <span className="spinner-border spinner-border-sm text-warning" role="status" aria-hidden="true"></span>
                                         ) : (
                                             stats.borrowed
                                         )}
                                     </div>
-                                    <small className="opacity-75">{isPrivilegedUser ? "Out for Reading" : "My Active Borrows"}</small>
+                                    <small className="d-none d-md-block opacity-75">
+                                        {isPrivilegedUser ? "Out for Reading" : "My Active Borrows"}
+                                    </small>
                                 </div>
                             </div>
 
-                            <div className="col-6 col-md-3">
+                            <div className="col-3">
                                 <div
                                     role={isPrivilegedUser ? "button" : undefined}
                                     tabIndex={isPrivilegedUser ? 0 : undefined}
                                     aria-label={isPrivilegedUser ? `View ${stats.overdue} overdue loans in Borrowing Log` : undefined}
-                                    className="card border-0 p-3 shadow-sm h-100 glass-panel text-start"
+                                    className={`card border-0 p-3 shadow-sm h-100 glass-panel text-start stat-card-compact ${isPrivilegedUser ? "stat-card-overdue-tap" : ""}`}
                                     style={{
                                         borderRadius: "16px",
                                         cursor: isPrivilegedUser ? "pointer" : "default",
@@ -455,83 +474,132 @@ function Dashboard() {
                                     onKeyDown={handleOverdueCardKeyDown}
                                     title={isPrivilegedUser ? "View current overdue logs" : undefined}
                                 >
-                                    <small className="text-uppercase fw-bold opacity-75">Overdue</small>
-                                    <div className="h2 fw-bold my-2 text-danger">
+                                    <small className="fw-bold opacity-75 stat-card-label">Overdue</small>
+                                    <div className="h2 fw-bold my-2 text-danger stat-card-value">
                                         {isLoading ? (
                                             <span className="spinner-border spinner-border-sm text-danger" role="status" aria-hidden="true"></span>
                                         ) : (
                                             stats.overdue
                                         )}
                                     </div>
-                                    <small className="text-danger fw-bold">{isPrivilegedUser ? "Action Needed →" : "My Overdue Books"}</small>
+                                    <small className="d-none d-md-block text-danger fw-bold">
+                                        {isPrivilegedUser ? "Action Needed →" : "My Overdue Books"}
+                                    </small>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="row g-4 align-items-start">
-                            {/* Inventory */}
+                        <div className="row g-2 g-md-4 align-items-start">
+                            {/* Inventory Breakdown */}
                             <div className="col-12 col-lg-4">
-                                <div className="card border-0 p-3 p-md-4 shadow-sm glass-panel h-100 text-start" style={{ borderRadius: "16px" }}>
-                                    <h2 className="h5 fw-bold text-dark mb-4">Inventory Breakdown</h2>
-
-                                    {isLoading ? (
-                                        <div className="d-flex justify-content-center align-items-center w-100" style={{ minHeight: "130px" }}>
-                                            <div className="spinner-border text-primary" role="status" style={{ width: "3rem", height: "3rem" }}>
-                                                <span className="visually-hidden">Loading...</span>
+                                <div
+                                    className="card border-0 p-3 p-md-4 shadow-sm glass-panel h-100 text-start inventory-card-compact"
+                                    style={{ borderRadius: "16px" }}
+                                >
+                                    {/* Mobile (< 768px): slim percentage-only strip + mini segmented bar */}
+                                    <div className="d-md-none">
+                                        {isLoading ? (
+                                            <div className="d-flex align-items-center gap-2">
+                                                <span className="inventory-mobile-label">Inventory</span>
+                                                <span className="spinner-border spinner-border-sm text-primary ms-auto" role="status" aria-hidden="true"></span>
                                             </div>
-                                        </div>
-                                    ) : (
-                                        <div className="d-flex flex-wrap align-items-center justify-content-center justify-content-sm-between gap-3">
-                                            <div
-                                                className="position-relative d-flex align-items-center justify-content-center flex-shrink-0"
-                                                aria-hidden="true"
-                                                style={{
-                                                    width: "130px",
-                                                    height: "130px",
-                                                    borderRadius: "50%",
-                                                    background: donutBackground
-                                                }}
-                                            >
+                                        ) : (
+                                            <>
+                                                <div className="d-flex align-items-center gap-2 mb-1">
+                                                    <span className="inventory-mobile-label">Inventory</span>
+                                                    <div className="inventory-mobile-bar flex-grow-1" aria-hidden="true">
+                                                        {physicalWidth > 0 && (
+                                                            <div style={{ width: `${physicalWidth}%`, backgroundColor: "#4361ee" }}></div>
+                                                        )}
+                                                        {ebookWidth > 0 && (
+                                                            <div style={{ width: `${ebookWidth}%`, backgroundColor: "#4cc9f0" }}></div>
+                                                        )}
+                                                        {journalWidth > 0 && (
+                                                            <div style={{ width: `${journalWidth}%`, backgroundColor: "#f72585" }}></div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="d-flex justify-content-between align-items-center gap-2 inventory-mobile-legend">
+                                                    <span className="d-inline-flex align-items-center gap-1">
+                                                        <span className="inventory-dot" style={{ backgroundColor: "#4361ee" }} aria-hidden="true"></span>
+                                                        Books <strong>{inventory.physical}%</strong>
+                                                    </span>
+                                                    <span className="d-inline-flex align-items-center gap-1">
+                                                        <span className="inventory-dot" style={{ backgroundColor: "#4cc9f0" }} aria-hidden="true"></span>
+                                                        eBooks <strong>{inventory.ebook}%</strong>
+                                                    </span>
+                                                    <span className="d-inline-flex align-items-center gap-1">
+                                                        <span className="inventory-dot" style={{ backgroundColor: "#f72585" }} aria-hidden="true"></span>
+                                                        Journals <strong>{inventory.journal}%</strong>
+                                                    </span>
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+
+                                    {/* Tablet & Desktop (>= 768px): full donut chart + counts */}
+                                    <div className="d-none d-md-block">
+                                        <h2 className="h5 fw-bold text-dark mb-4">Inventory Breakdown</h2>
+
+                                        {isLoading ? (
+                                            <div className="d-flex justify-content-center align-items-center w-100" style={{ minHeight: "130px" }}>
+                                                <div className="spinner-border text-primary" role="status" style={{ width: "3rem", height: "3rem" }}>
+                                                    <span className="visually-hidden">Loading...</span>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="d-flex flex-wrap align-items-center justify-content-center justify-content-sm-between gap-3">
                                                 <div
-                                                    className="bg-white rounded-circle d-flex flex-column align-items-center justify-content-center shadow-sm"
-                                                    style={{ width: "90px", height: "90px" }}
+                                                    className="position-relative d-flex align-items-center justify-content-center flex-shrink-0"
+                                                    aria-hidden="true"
+                                                    style={{
+                                                        width: "130px",
+                                                        height: "130px",
+                                                        borderRadius: "50%",
+                                                        background: donutBackground
+                                                    }}
                                                 >
-                                                    <span className="h5 fw-bold mb-0 text-dark">{inventory.total}</span>
-                                                    <small className="text-muted" style={{ fontSize: "0.65rem" }}>Total Items</small>
+                                                    <div
+                                                        className="bg-white rounded-circle d-flex flex-column align-items-center justify-content-center shadow-sm"
+                                                        style={{ width: "90px", height: "90px" }}
+                                                    >
+                                                        <span className="h5 fw-bold mb-0 text-dark">{inventory.total}</span>
+                                                        <small className="text-muted" style={{ fontSize: "0.65rem" }}>Total Items</small>
+                                                    </div>
                                                 </div>
-                                            </div>
 
-                                            <div className="d-flex flex-column gap-2 flex-grow-1" style={{ minWidth: "145px" }}>
-                                                <div className="d-flex justify-content-between align-items-center gap-2">
-                                                    <span className="small text-muted">
-                                                        <span className="badge bg-primary rounded-circle me-1" aria-hidden="true">•</span>
-                                                        Books
-                                                    </span>
-                                                    <span className="fw-bold small text-nowrap">
-                                                        {inventory.physicalCount} ({inventory.physical}%)
-                                                    </span>
-                                                </div>
-                                                <div className="d-flex justify-content-between align-items-center gap-2">
-                                                    <span className="small text-muted">
-                                                        <span className="badge bg-info rounded-circle me-1" aria-hidden="true">•</span>
-                                                        eBooks
-                                                    </span>
-                                                    <span className="fw-bold small text-nowrap">
-                                                        {inventory.ebookCount} ({inventory.ebook}%)
-                                                    </span>
-                                                </div>
-                                                <div className="d-flex justify-content-between align-items-center gap-2">
-                                                    <span className="small text-muted">
-                                                        <span className="badge bg-danger rounded-circle me-1" aria-hidden="true">•</span>
-                                                        Journals
-                                                    </span>
-                                                    <span className="fw-bold small text-nowrap">
-                                                        {inventory.journalCount} ({inventory.journal}%)
-                                                    </span>
+                                                <div className="d-flex flex-column gap-2 flex-grow-1" style={{ minWidth: "145px" }}>
+                                                    <div className="d-flex justify-content-between align-items-center gap-2">
+                                                        <span className="small text-muted">
+                                                            <span className="badge bg-primary rounded-circle me-1" aria-hidden="true">•</span>
+                                                            Books
+                                                        </span>
+                                                        <span className="fw-bold small text-nowrap">
+                                                            {inventory.physicalCount} ({inventory.physical}%)
+                                                        </span>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between align-items-center gap-2">
+                                                        <span className="small text-muted">
+                                                            <span className="badge bg-info rounded-circle me-1" aria-hidden="true">•</span>
+                                                            eBooks
+                                                        </span>
+                                                        <span className="fw-bold small text-nowrap">
+                                                            {inventory.ebookCount} ({inventory.ebook}%)
+                                                        </span>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between align-items-center gap-2">
+                                                        <span className="small text-muted">
+                                                            <span className="badge bg-danger rounded-circle me-1" aria-hidden="true">•</span>
+                                                            Journals
+                                                        </span>
+                                                        <span className="fw-bold small text-nowrap">
+                                                            {inventory.journalCount} ({inventory.journal}%)
+                                                        </span>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    )}
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
@@ -567,7 +635,7 @@ function Dashboard() {
                                         </div>
                                     </div>
 
-                                    {/* Mobile */}
+                                    {/* Mobile-only status row color legend */}
                                     {!isLoading && (
                                         <div
                                             className="d-flex d-md-none flex-wrap align-items-center gap-2 mb-3 mobile-status-legend"
