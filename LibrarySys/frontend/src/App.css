@@ -288,24 +288,14 @@
 }
 
 /* Tablet & Desktop (>= 768px): keep full multi-column tables cleanly scrollable */
+/* Tablet & Desktop (>= 768px): hug compact columns to their content so Action isn't pushed off */
 @media (min-width: 768px) {
     .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table,
     .theme-midnight .glass-panel .table-responsive table.log-activity-table,
     .theme-midnight .glass-panel .table-responsive table.users-compact-table {
         table-layout: auto !important;
         width: 100% !important;
-    }
-
-    .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table {
-        min-width: 820px !important;
-    }
-
-    .theme-midnight .glass-panel .table-responsive table.log-activity-table {
-        min-width: 880px !important;
-    }
-
-    .theme-midnight .glass-panel .table-responsive table.users-compact-table {
-        min-width: 840px !important;
+        min-width: 0 !important;
     }
 
         .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th,
@@ -314,42 +304,38 @@
         .theme-midnight .glass-panel .table-responsive table.log-activity-table td,
         .theme-midnight .glass-panel .table-responsive table.users-compact-table th,
         .theme-midnight .glass-panel .table-responsive table.users-compact-table td {
+            padding: 0.65rem 0.5rem;
             max-width: none !important;
             overflow: visible !important;
             text-overflow: clip !important;
             white-space: nowrap !important;
         }
 
-            .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th.col-user {
-                min-width: 175px;
-            }
-
-            .theme-midnight .glass-panel .table-responsive table.log-activity-table th.col-user {
-                min-width: 165px;
+            .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th.col-user,
+            .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th.col-date,
+            .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th.col-status,
+            .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th.col-action,
+            .theme-midnight .glass-panel .table-responsive table.log-activity-table th.col-id,
+            .theme-midnight .glass-panel .table-responsive table.log-activity-table th.col-user,
+            .theme-midnight .glass-panel .table-responsive table.log-activity-table th.col-date,
+            .theme-midnight .glass-panel .table-responsive table.log-activity-table th.col-status,
+            .theme-midnight .glass-panel .table-responsive table.users-compact-table th.col-id,
+            .theme-midnight .glass-panel .table-responsive table.users-compact-table th.col-username,
+            .theme-midnight .glass-panel .table-responsive table.users-compact-table th.col-user-role,
+            .theme-midnight .glass-panel .table-responsive table.users-compact-table th.col-active,
+            .theme-midnight .glass-panel .table-responsive table.users-compact-table th.col-online,
+            .theme-midnight .glass-panel .table-responsive table.users-compact-table th.col-user-actions {
+                width: 1%;
             }
 
             .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th.col-book,
             .theme-midnight .glass-panel .table-responsive table.log-activity-table th.col-book {
-                min-width: 200px;
-            }
-
-            .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th.col-date,
-            .theme-midnight .glass-panel .table-responsive table.log-activity-table th.col-date {
-                min-width: 115px;
-            }
-
-            .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th.col-status,
-            .theme-midnight .glass-panel .table-responsive table.log-activity-table th.col-status {
                 min-width: 120px;
-            }
-
-            .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table th.col-action {
-                min-width: 95px;
             }
 
             .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table td.book-title-cell,
             .theme-midnight .glass-panel .table-responsive table.log-activity-table td.book-title-cell {
-                min-width: 200px !important;
+                min-width: 120px !important;
                 max-width: 280px !important;
                 white-space: normal !important;
                 overflow-wrap: break-word;
@@ -364,6 +350,7 @@
             vertical-align: bottom;
         }
 }
+
 
 /* Phone (< 768px): compact columns, no horizontal scroll, status-tinted rows */
 @media (max-width: 767.98px) {
