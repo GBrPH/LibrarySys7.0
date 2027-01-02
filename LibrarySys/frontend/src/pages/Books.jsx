@@ -325,6 +325,7 @@ function Books() {
                                         >
                                             <span aria-hidden="true">&#9632;</span>
                                         </button>
+
                                         <button
                                             type="button"
                                             className={`btn ${viewMode === "list" ? "btn-light" : "btn-outline-light"}`}
@@ -563,102 +564,113 @@ function Books() {
                                 {filteredBooks.length === 0 && <div className="col-12 text-center text-white py-5">No books found.</div>}
                             </div>
                         ) : (
-                            <div className="card border-0 shadow glass-panel text-start" style={{ borderRadius: "16px" }}>
-                                <div className="card-body p-3 p-md-4">
-                                    <div className="table-responsive">
-                                        <table className="table table-hover align-middle text-start mb-0">
-                                            <thead>
-                                                <tr className="small fw-bold text-nowrap">
-                                                    <th scope="col">ID</th>
-                                                    <th scope="col" style={{ minWidth: "180px" }}>TITLE</th>
-                                                    <th scope="col" style={{ minWidth: "140px" }}>AUTHOR</th>
-                                                    <th scope="col">TYPE</th>
-                                                    <th scope="col">COPIES</th>
-                                                    <th scope="col">STATUS</th>
-                                                    <th scope="col">ACTIONS</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {paginatedBooks.map(book => {
-                                                    const bookId = book.id || book.Id;
-                                                    const title = book.title || book.Title;
-                                                    const author = book.author || book.Author;
-                                                    const copies = book.copies ?? book.copiesAvailable ?? book.Copies ?? book.CopiesAvailable ?? 0;
-                                                    const copyCount = Number(copies);
-                                                    const isBookAvailable = copyCount > 0;
-                                                    const bookType = book.type || book.Type || "Physical Book";
+                                    <div className="card border-0 shadow glass-panel text-start" style={{ borderRadius: "16px" }}>
+                                        <div className="card-body p-2 p-md-4">
+                                            <div className="table-responsive">
+                                                <table className="table table-hover align-middle text-start mb-0 books-table">
+                                                    <thead>
+                                                        <tr className="small fw-bold text-nowrap">
+                                                            <th scope="col" className="d-none d-md-table-cell">ID</th>
+                                                            <th scope="col" className="col-title">TITLE</th>
+                                                            <th scope="col" className="d-none d-md-table-cell col-author">AUTHOR</th>
+                                                            <th scope="col" className="d-none d-md-table-cell">TYPE</th>
+                                                            <th scope="col" className="text-center text-md-start">
+                                                                <span className="d-none d-md-inline">COPIES</span>
+                                                                <span className="d-md-none">QTY</span>
+                                                            </th>
+                                                            <th scope="col" className="d-none d-md-table-cell">STATUS</th>
+                                                            <th scope="col" className="actions-cell">ACTIONS</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {paginatedBooks.map(book => {
+                                                            const bookId = book.id || book.Id;
+                                                            const title = book.title || book.Title;
+                                                            const author = book.author || book.Author;
+                                                            const copies = book.copies ?? book.copiesAvailable ?? book.Copies ?? book.CopiesAvailable ?? 0;
+                                                            const copyCount = Number(copies);
+                                                            const isBookAvailable = copyCount > 0;
+                                                            const bookType = book.type || book.Type || "Physical Book";
 
-                                                    return (
-                                                        <tr key={bookId}>
-                                                            <td className="fw-semibold text-nowrap">{bookId}</td>
-                                                            <td className="fw-bold text-dark">{title}</td>
-                                                            <td>{author}</td>
-                                                            <td className="text-nowrap">
-                                                                <span className="badge bg-light text-dark border">{bookType}</span>
-                                                            </td>
-                                                            <td className="text-nowrap">{copyCount}</td>
-                                                            <td className="text-nowrap">
-                                                                <span className={`badge ${isBookAvailable ? "bg-success" : "bg-secondary"}`}>
-                                                                    {isBookAvailable ? "Available" : "Out of Stock"}
-                                                                </span>
-                                                            </td>
-                                                            <td className="text-nowrap">
-                                                                <div className="d-flex align-items-center gap-1 flex-nowrap">
-                                                                    <Link
-                                                                        to={`/books/details/${bookId}`}
-                                                                        className="btn btn-outline-primary btn-sm px-2 bg-white"
-                                                                        style={{ borderRadius: "8px" }}
-                                                                    >
-                                                                        Details
-                                                                    </Link>
+                                                            return (
+                                                                <tr
+                                                                    key={bookId}
+                                                                    className={isBookAvailable ? "status-row-available" : "status-row-out"}
+                                                                >
+                                                                    <td className="fw-semibold text-nowrap d-none d-md-table-cell">{bookId}</td>
+                                                                    <td className="fw-bold text-dark col-title">
+                                                                        <div>{title}</div>
+                                                                        <div className="d-md-none small fw-normal text-muted">
+                                                                            {author} · {bookType}
+                                                                        </div>
+                                                                    </td>
+                                                                    <td className="d-none d-md-table-cell col-author">{author}</td>
+                                                                    <td className="text-nowrap d-none d-md-table-cell">
+                                                                        <span className="badge bg-light text-dark border">{bookType}</span>
+                                                                    </td>
+                                                                    <td className="text-nowrap text-center text-md-start">{copyCount}</td>
+                                                                    <td className="text-nowrap d-none d-md-table-cell">
+                                                                        <span className={`badge ${isBookAvailable ? "bg-success" : "bg-secondary"}`}>
+                                                                            {isBookAvailable ? "Available" : "Out of Stock"}
+                                                                        </span>
+                                                                    </td>
+                                                                    <td className="text-md-nowrap actions-cell">
+                                                                        <div className="d-flex align-items-center gap-1 flex-wrap flex-md-nowrap">
+                                                                            <Link
+                                                                                to={`/books/details/${bookId}`}
+                                                                                className="btn btn-outline-primary btn-sm px-2 bg-white"
+                                                                                style={{ borderRadius: "8px" }}
+                                                                            >
+                                                                                Details
+                                                                            </Link>
 
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleBorrow(bookId)}
-                                                                        disabled={borrowingId === bookId || !isBookAvailable}
-                                                                        className="btn btn-primary btn-sm"
-                                                                    >
-                                                                        Borrow
-                                                                    </button>
-                                                                    {isPrivilegedUser && (
-                                                                        <>
                                                                             <button
                                                                                 type="button"
-                                                                                className="btn btn-info btn-sm text-white"
-                                                                                aria-label={`View active borrowers for ${title}`}
-                                                                                onClick={() => handleViewBorrowers(book)}
+                                                                                onClick={() => handleBorrow(bookId)}
+                                                                                disabled={borrowingId === bookId || !isBookAvailable}
+                                                                                className="btn btn-primary btn-sm"
                                                                             >
-                                                                                Borrowers
+                                                                                Borrow
                                                                             </button>
-                                                                            <Link
-                                                                                to={`/books/update/${bookId}`}
-                                                                                className="btn btn-warning btn-sm"
-                                                                                aria-label={`Edit ${title}`}
-                                                                            >
-                                                                                Update
-                                                                            </Link>
-                                                                            <Link
-                                                                                to={`/books/delete/${bookId}`}
-                                                                                className="btn btn-danger btn-sm"
-                                                                                aria-label={`Delete ${title}`}
-                                                                            >
-                                                                                Delete
-                                                                            </Link>
-                                                                        </>
-                                                                    )}
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                                {filteredBooks.length === 0 && (
-                                                    <tr><td colSpan="7" className="text-center text-muted py-4">No records match filters</td></tr>
-                                                )}
-                                            </tbody>
-                                        </table>
+                                                                            {isPrivilegedUser && (
+                                                                                <>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="btn btn-info btn-sm text-white"
+                                                                                        aria-label={`View active borrowers for ${title}`}
+                                                                                        onClick={() => handleViewBorrowers(book)}
+                                                                                    >
+                                                                                        Borrowers
+                                                                                    </button>
+                                                                                    <Link
+                                                                                        to={`/books/update/${bookId}`}
+                                                                                        className="btn btn-warning btn-sm"
+                                                                                        aria-label={`Edit ${title}`}
+                                                                                    >
+                                                                                        Update
+                                                                                    </Link>
+                                                                                    <Link
+                                                                                        to={`/books/delete/${bookId}`}
+                                                                                        className="btn btn-danger btn-sm"
+                                                                                        aria-label={`Delete ${title}`}
+                                                                                    >
+                                                                                        Delete
+                                                                                    </Link>
+                                                                                </>
+                                                                            )}
+                                                                        </div>
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                        {filteredBooks.length === 0 && (
+                                                            <tr><td colSpan="7" className="text-center text-muted py-4">No records match filters</td></tr>
+                                                        )}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
                         )}
 
                         {!isLoading && totalPages > 1 && (
@@ -783,8 +795,7 @@ function Books() {
                                     type="button"
                                     className="btn btn-secondary"
                                     onClick={closeBorrowersModal}
-                                >
-                                    Close
+                                >Close
                                 </button>
                             </div>
                         </div>
