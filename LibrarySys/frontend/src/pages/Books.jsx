@@ -588,7 +588,9 @@ function Books() {
                                                         <span className="d-md-none">QTY</span>
                                                     </th>
                                                     <th scope="col" className="col-status d-none d-md-table-cell">STATUS</th>
-                                                    <th scope="col" className="col-book-actions text-end text-md-start">ACTIONS</th>
+                                                    <th scope="col" className={`col-book-actions text-end text-md-start${!isPrivilegedUser ? " d-none d-md-table-cell" : ""}`}>
+                                                        ACTIONS
+                                                    </th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -605,10 +607,17 @@ function Books() {
                                                         <tr
                                                             key={bookId}
                                                             className={isBookAvailable ? "status-row-available" : "status-row-out-of-stock"}
+                                                            style={{ cursor: "pointer" }}
+                                                            onClick={(e) => handleCardClick(e, book)}
                                                         >
                                                             <td className="col-id fw-semibold text-nowrap d-none d-md-table-cell">{bookId}</td>
                                                             <td className="col-book-main book-title-cell">
-                                                                <div className="fw-bold text-dark">{title}</div>
+                                                                <Link
+                                                                    to={`/books/details/${bookId}`}
+                                                                    className="fw-bold text-dark text-decoration-none d-block"
+                                                                >
+                                                                    {title}
+                                                                </Link>
                                                                 <div className="mobile-sub-meta d-md-none text-muted mt-1">
                                                                     {author} · {bookType}
                                                                 </div>
@@ -623,46 +632,38 @@ function Books() {
                                                                     {isBookAvailable ? "Available" : "Out of Stock"}
                                                                 </span>
                                                             </td>
-                                                            <td className="col-book-actions">
-                                                                <div className="d-flex align-items-center justify-content-end justify-content-md-start gap-1 flex-wrap flex-lg-nowrap">
+                                                            <td className={`col-book-actions${!isPrivilegedUser ? " d-none d-md-table-cell" : ""}`}>
+                                                                <div className="d-flex align-items-center justify-content-end justify-content-md-start gap-2 gap-md-1 flex-wrap flex-xl-nowrap">
                                                                     <Link
                                                                         to={`/books/details/${bookId}`}
-                                                                        className="btn btn-outline-primary btn-sm bg-white book-action-btn"
-                                                                        title={`Details for ${title}`}
-                                                                        aria-label={`Details for ${title}`}
+                                                                        className="btn btn-outline-primary btn-sm bg-white d-none d-md-inline-flex book-action-btn"
                                                                         style={{ borderRadius: "8px" }}
                                                                     >
-                                                                        <span className="d-none d-md-inline">Details</span>
-                                                                        <span className="d-md-none" aria-hidden="true">👁</span>
+                                                                        Details
                                                                     </Link>
 
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => handleBorrow(bookId)}
                                                                         disabled={borrowingId === bookId || !isBookAvailable}
-                                                                        className="btn btn-primary btn-sm book-action-btn"
-                                                                        title={`Borrow ${title}`}
-                                                                        aria-label={`Borrow ${title}`}
+                                                                        className="btn btn-primary btn-sm d-none d-md-inline-flex book-action-btn"
                                                                     >
-                                                                        <span className="d-none d-md-inline">Borrow</span>
-                                                                        <span className="d-md-none" aria-hidden="true">📖</span>
+                                                                        Borrow
                                                                     </button>
 
                                                                     {isPrivilegedUser && (
                                                                         <>
                                                                             <button
                                                                                 type="button"
-                                                                                className="btn btn-info btn-sm text-white book-action-btn"
-                                                                                title={`View active borrowers for ${title}`}
+                                                                                className="btn btn-info btn-sm text-white d-none d-md-inline-flex book-action-btn"
                                                                                 aria-label={`View active borrowers for ${title}`}
                                                                                 onClick={() => handleViewBorrowers(book)}
                                                                             >
-                                                                                <span className="d-none d-md-inline">Borrowers</span>
-                                                                                <span className="d-md-none" aria-hidden="true">👥</span>
+                                                                                Borrowers
                                                                             </button>
                                                                             <Link
                                                                                 to={`/books/update/${bookId}`}
-                                                                                className="btn btn-warning btn-sm book-action-btn"
+                                                                                className="btn btn-warning btn-sm d-inline-flex book-action-btn"
                                                                                 title={`Edit ${title}`}
                                                                                 aria-label={`Edit ${title}`}
                                                                             >
@@ -671,7 +672,7 @@ function Books() {
                                                                             </Link>
                                                                             <Link
                                                                                 to={`/books/delete/${bookId}`}
-                                                                                className="btn btn-danger btn-sm book-action-btn"
+                                                                                className="btn btn-danger btn-sm d-inline-flex book-action-btn"
                                                                                 title={`Delete ${title}`}
                                                                                 aria-label={`Delete ${title}`}
                                                                             >

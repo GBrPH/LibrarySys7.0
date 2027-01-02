@@ -560,8 +560,9 @@ nav[aria-label*="pagination"] {
         }
 
         .theme-midnight .glass-panel .table-responsive table.books-compact-table .col-book-actions {
-            width: 112px !important;
+            width: 96px !important;
         }
+
 
         .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table td.book-title-cell,
         .theme-midnight .glass-panel .table-responsive table.log-activity-table td.book-title-cell,
@@ -596,15 +597,16 @@ nav[aria-label*="pagination"] {
     }
 
     .theme-midnight .glass-panel .table-responsive table.books-compact-table .book-action-btn {
-        width: 28px;
-        height: 28px;
+        width: 36px;
+        height: 36px;
         padding: 0 !important;
-        display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.82rem;
+        font-size: 1rem;
         line-height: 1;
+        border-radius: 8px;
     }
+
 
     .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table tbody tr > td,
     .theme-midnight .glass-panel .table-responsive table.log-activity-table tbody tr > td,
