@@ -497,15 +497,6 @@ function Books() {
                                                     style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}
                                                 >
                                                     <div className="d-flex align-items-center gap-1">
-                                                        <Link
-                                                            to={`/books/details/${bookId}`}
-                                                            className="btn btn-outline-primary btn-sm px-2 bg-white text-nowrap"
-                                                            style={{ borderRadius: "8px" }}
-                                                            onClick={e => e.stopPropagation()}
-                                                        >
-                                                            Details
-                                                        </Link>
-
                                                         <button
                                                             type="button"
                                                             onClick={(e) => {
