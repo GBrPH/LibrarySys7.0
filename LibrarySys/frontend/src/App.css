@@ -417,11 +417,11 @@ nav[aria-label*="pagination"] {
         }
 
         .theme-midnight .glass-panel .table-responsive table.books-compact-table th.col-book-main {
-            width: 19%;
+            width: 18%;
         }
 
         .theme-midnight .glass-panel .table-responsive table.books-compact-table th.col-author {
-            width: 14%;
+            width: 13%;
         }
 
         .theme-midnight .glass-panel .table-responsive table.books-compact-table th.col-type {
@@ -437,7 +437,7 @@ nav[aria-label*="pagination"] {
         }
 
         .theme-midnight .glass-panel .table-responsive table.books-compact-table th.col-book-actions {
-            width: 30%;
+            width: 32%;
         }
 
         .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table td.book-title-cell,
@@ -479,8 +479,9 @@ nav[aria-label*="pagination"] {
         }
 
         .theme-midnight .glass-panel .table-responsive table.books-compact-table .book-action-btn {
-            padding: 0.22rem 0.4rem;
-            font-size: 0.75rem;
+            padding: 0.2rem 0.35rem;
+            font-size: 0.72rem;
+            white-space: nowrap;
         }
 
     .theme-midnight .stat-card-compact .stat-card-label {
@@ -559,7 +560,7 @@ nav[aria-label*="pagination"] {
         }
 
         .theme-midnight .glass-panel .table-responsive table.books-compact-table .col-book-actions {
-            width: 108px !important;
+            width: 112px !important;
         }
 
         .theme-midnight .glass-panel .table-responsive table.dashboard-activity-table td.book-title-cell,
