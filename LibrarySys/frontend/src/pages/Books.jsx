@@ -497,6 +497,7 @@ function Books() {
                                                     style={{ borderColor: "rgba(30, 41, 59, 0.15)" }}
                                                 >
                                                     <div className="d-flex align-items-center gap-1">
+
                                                         <button
                                                             type="button"
                                                             onClick={(e) => {
@@ -625,13 +626,6 @@ function Books() {
                                                             </td>
                                                             <td className={`col-book-actions${!isPrivilegedUser ? " d-none d-md-table-cell" : ""}`}>
                                                                 <div className="d-flex align-items-center justify-content-end justify-content-md-start gap-2 gap-md-1 flex-wrap flex-xl-nowrap">
-                                                                    <Link
-                                                                        to={`/books/details/${bookId}`}
-                                                                        className="btn btn-outline-primary btn-sm bg-white d-none d-md-inline-flex book-action-btn"
-                                                                        style={{ borderRadius: "8px" }}
-                                                                    >
-                                                                        Details
-                                                                    </Link>
 
                                                                     <button
                                                                         type="button"
